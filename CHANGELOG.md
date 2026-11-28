@@ -71,6 +71,24 @@ show as raw text. -->
 - After you cancel a dictation, River finishes the transcription it was running before it transcribes the recordings it kept, instead of running both at once.
 - Switching apps while River types a dictation stops the typing there, instead of sending the rest into the other app. River holds the whole dictation for Paste last, the part already typed included.
 
+### Known issues
+
+- **A recording can be cut short while the Mac is very busy.** Under heavy processor load, River can take audio that arrives late for audio that was lost: it ends the recording, shows "Recording cut short" and types what it heard so far. Dictate the rest again.
+- **A long dictation can lose text in a terminal.** A long transcript typed into a terminal app, seen with Claude Code in VS Code's terminal, can arrive with a stretch of text missing. Copy last (⌃⌥C) and a normal paste (⌘V) bring it back whole.
+- **Paste last while ⌃ or ⌘ is held to dictate is not checked.** In Hold mode with a single modifier as the dictation key, Paste last types while that key is still down. With ⌥ the text arrives as written. With ⌃, or with ⌘ and a Paste last shortcut that uses ⌘, it is untested: the app in front might read the letters as commands.
+- **A paste that fails during a recording shows nothing until River is idle.** Paste last pressed mid-dictation with no text field focused types nothing and shows no status. The menu bar shows the error once the dictation is over.
+- **A download that fails part-way is not checked.** Its failed status, Try Again and the recording River keeps were not tried on a Mac with a real download that stopped part-way.
+- **A model's first preparation can take minutes.** After a download, macOS compiles the model for this Mac: about 20 seconds for Parakeet TDT v2, over a minute for Phonon-2, and minutes for the large Whisper models. A cleaning tool that empties caches makes it happen again. You can dictate meanwhile; the text types once the model is ready.
+- **Switching between two large models holds both in memory.** The new model loads beside the one in use, about 3 GB for Whisper Large v3 Turbo and Distil Large v3 together, until the switch is done. Its effect on an 8 GB Mac is not measured.
+- **The live text can stall after a long pause.** After a pause of about 20 seconds, the live text can waver for several seconds before it catches up, seen with Phonon-2. The typed text is right.
+- **A silent tap can type a word.** With Phonon-2, a press with no speech can type a short word. This is the model's behaviour.
+- **Trailing invented text.** After real speech, the model can append a plausible sentence that you never said — most often when a dictation ends with silence or breath. Silence trimming and no-speech gating reduce it; they do not eliminate it. Check what lands before sending it.
+- **The shortcut recorder says little to VoiceOver.** VoiceOver announces a refused shortcut, but not that recording started, that a shortcut was saved, or that recording was cancelled.
+- **Contrast of the recording indicator.** Increase Contrast does not change the indicator, whose strokes are faint while River waits to hear you, and in Light mode its frosted strokes measure 2.65:1 against the panel, below 3:1.
+- **Permissions may need a Refresh.** After granting a permission in System Settings, onboarding does not always notice on its own; press Refresh, and on a first launch after an update you may need to relaunch River.
+- **Apple Silicon and macOS 14+ only.** There is no Intel build. Phonon-2 needs macOS 15.
+- **English only.** River transcribes English.
+
 ## [0.2.1] - 2026-10-08
 
 A smaller app that starts without a network, and taps that no longer get lost.
