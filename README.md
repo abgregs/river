@@ -23,6 +23,20 @@ brew install --cask abgregs/river/river
 
 Or download the signed, notarized [`.dmg`](https://github.com/abgregs/river/releases/latest) and drag River to Applications. Requires macOS 14+ on Apple Silicon.
 
+## Uninstall
+
+Moving River to the Trash, or `brew uninstall --cask river`, removes the app only. These stay on your Mac:
+
+- `~/Library/Application Support/River/models`: every model you downloaded, 150 MB to 1.6 GB each. Settings → Model names this folder and the space it takes, with Show in Finder.
+- `~/Library/Preferences/com.river.app.plist`: your settings.
+- `~/Library/Caches/com.river.app`: the copies of the models that macOS compiled for this Mac.
+
+To remove them, quit River and move `~/Library/Application Support/River` and the other two to the Trash. With Homebrew, one command removes the app and all three:
+
+```bash
+brew uninstall --zap --cask river
+```
+
 ## Build from source
 
 `swift build` and `swift test` need only the Xcode Command Line Tools (`xcode-select --install`). `make install` also needs Xcode, selected with `sudo xcode-select -s /Applications/Xcode.app`, because it compiles the recording indicator's shader with Xcode's Metal compiler. You never open Xcode itself.
