@@ -82,7 +82,7 @@ Agents do everything up to the merge — stage, commit, push, write PR bodies, `
 ## Tags and releases
 
 - Releases are tagged `vMAJOR.MINOR.PATCH` from `main`; pushing the tag triggers [`.github/workflows/release.yml`](../../.github/workflows/release.yml), which builds, signs, notarizes, and publishes. `v*` tags are immutable (protected — see above).
-- Versioning rules, pre-release tags, the two macOS version fields, and per-channel update behavior live in [versioning-and-releases.md](versioning-and-releases.md); pipeline setup is the [release-pipeline runbook](../architecture/release-pipeline.md).
+- Versioning rules, pre-release tags, the two macOS version fields, and per-channel update behavior live in [versioning-and-releases.md](versioning-and-releases.md); the pipeline is the [release-pipeline runbook](../architecture/release-pipeline.md), and its one-time setup is [release-pipeline-setup.md](../architecture/release-pipeline-setup.md).
 
 ## Related
 

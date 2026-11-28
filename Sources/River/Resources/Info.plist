@@ -38,7 +38,7 @@
          The matching private key lives in the maintainer's keychain and the
          `SPARKLE_PRIVATE_KEY` CI secret. Every shipped build trusts only this
          key, so never rotate it casually and never commit the private key.
-         See docs/architecture/release-pipeline.md. -->
+         See docs/architecture/release-pipeline-setup.md. -->
     <key>SUPublicEDKey</key>
     <string>iw1MJrQRpW+dBJxlSDSLAT3WPoXRLCmcaBPZPCnSlVQ=</string>
 </dict>

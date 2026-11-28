@@ -15,7 +15,7 @@ Two signatures are in play and must not be conflated:
 
 - Add **Sparkle** as a Swift Package dependency; wire a `SPUStandardUpdaterController` and a "Check for Updates…" menu item.
 - `Info.plist`: `SUFeedURL` (the appcast URL) and `SUPublicEDKey` (the Sparkle public key).
-- Generate the Sparkle EdDSA keypair once; store the **private** key as a CI secret alongside the Developer ID secrets (see [release-pipeline.md](../architecture/release-pipeline.md)).
+- Generate the Sparkle EdDSA keypair once; store the **private** key as a CI secret alongside the Developer ID secrets (see [release-pipeline-setup.md](../architecture/release-pipeline-setup.md)).
 - **Host the appcast** over HTTPS — GitHub Pages or a file attached to Releases — listing each release's DMG, version, and signature.
 - **Extend the release workflow:** after publishing the DMG, run Sparkle's `sign_update` on it and append/update the appcast entry, so a single `git push origin vX.Y.Z` ships the build *and* notifies every Sparkle user. This is the payoff of the tag-driven pipeline.
 - Mark the Homebrew cask `auto_updates true` so Homebrew defers to Sparkle instead of fighting it on `brew upgrade`.

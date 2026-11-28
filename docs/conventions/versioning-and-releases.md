@@ -1,6 +1,6 @@
 # Conventions: Versioning and Releases
 
-How River versions and ships. The release *mechanics* (secrets, workflow steps, how to cut a release) live in the [release-pipeline runbook](../architecture/release-pipeline.md); this doc is the *protocol* — what to tag, how to number, and what a release means per channel.
+How River versions and ships. The release *mechanics* (workflow steps, how to cut a release) live in the [release-pipeline runbook](../architecture/release-pipeline.md), and its secrets in [release-pipeline-setup.md](../architecture/release-pipeline-setup.md); this doc is the *protocol* — what to tag, how to number, and what a release means per channel.
 
 ## Releases are tag-driven
 
@@ -50,7 +50,8 @@ See [distribution.md](../architecture/distribution.md) for the full update story
 
 ## Related
 
-- [../architecture/release-pipeline.md](../architecture/release-pipeline.md) — the pipeline that runs on a tag; secrets and setup
+- [../architecture/release-pipeline.md](../architecture/release-pipeline.md) — the pipeline that runs on a tag
+- [../architecture/release-pipeline-setup.md](../architecture/release-pipeline-setup.md) — its secrets and one-time setup
 - [../architecture/distribution.md](../architecture/distribution.md) — channels, signing identities, update delivery
 - [git.md](git.md) — tag protection and the merge-to-`main` flow
 - [../planning/0009_sparkle-auto-update.md](../planning/0009_sparkle-auto-update.md) — in-app auto-update, shipped in v0.1.0

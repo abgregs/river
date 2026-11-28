@@ -1,4 +1,4 @@
-// Step 0 probe for docs/planning/0033_warm-microphone-pre-roll.md.
+// Step 0 probe for docs/planning/0033_warm-microphone-headset-probe.md.
 //
 // Question: with AirPods connected and set as the default OUTPUT, does an
 // AVAudioEngine whose input node is pinned to the built-in microphone leave the

@@ -11,5 +11,6 @@ How code is written in River. Read what's relevant before changing code in that 
 - [git.md](git.md) — branches, conventional commits, stacked PRs, what touches `main`
 - [doc-maintenance.md](doc-maintenance.md) — the automated doc-sync routine's spec: how `docs/` stays synced with the code, the confidence rubric, and the PR lifecycle
 - [versioning-and-releases.md](versioning-and-releases.md) — tag-driven release protocol, SemVer rules, the two macOS version fields, per-channel update behavior
-- [local-builds.md](local-builds.md) — getting a trustworthy dev build installed and smoke-tested; why "Getting the model ready…" is a compile, not a download
+- [local-builds.md](local-builds.md) — getting a trustworthy dev build installed and smoke-tested; what switching between a dev and a release build costs
+- [slow-model-loads.md](slow-model-loads.md) — why "Getting the model ready…" is a compile, not a download; what to check before calling a load stuck
 - [anti-patterns.md](anti-patterns.md) — explicit "do not do this," with the why
