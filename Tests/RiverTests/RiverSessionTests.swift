@@ -1267,6 +1267,7 @@ struct RiverSessionTests {
         let system: SystemAvailabilityMonitor
         let appInFront: AppInFront
         let clock: CaptureClock
+        let keyClock: KeyClock
         let insertionPause: InsertionPause
     }
 
@@ -1304,6 +1305,13 @@ struct RiverSessionTests {
         var now: TimeInterval = 100
     }
 
+    // The hot key manager's clock, frozen unless a test moves it past the time a shortcut
+    // takes to type, so a hot key lands in a dictation.
+    @MainActor
+    private final class KeyClock {
+        var now: TimeInterval = 100
+    }
+
     @MainActor
     private func makeSession() -> TestEnv {
         let accessibility = AccessibilityCapability()
@@ -1325,8 +1333,10 @@ struct RiverSessionTests {
         // microphone does not follow the host's Input Monitoring state.
         inputMonitoring.setStatusForTesting(.granted)
         let hotKeys = HotKeyRegistry(calls: .inert)
+        let keyClock = KeyClock()
         let hotkey = HotkeyManager(
-            inputMonitoring: inputMonitoring, hotKeys: hotKeys, initialShortcut: .modifier(keyCode: 62)
+            inputMonitoring: inputMonitoring, hotKeys: hotKeys, initialShortcut: .modifier(keyCode: 62),
+            now: { keyClock.now }
         )
         let store = SettingsStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
         let loader = FakeModelLoader()
@@ -1371,6 +1381,7 @@ struct RiverSessionTests {
             system: system,
             appInFront: appInFront,
             clock: clock,
+            keyClock: keyClock,
             insertionPause: insertionPause
         )
     }
@@ -1610,11 +1621,13 @@ struct RiverSessionTests {
     }
 
     @MainActor
-    @Test("a Paste last stops once a Hold dictation starts, whether typing or waiting its turn", .timeLimit(.minutes(1)))
-    func pasteLastStopsForADictation() async throws {
-        // Its keys would land under the held dictation key, where they can become shortcuts in
-        // the app in front (spec 0036).
+    @Test("a Paste last stops once a combination is held to dictate, whether typing or waiting its turn", .timeLimit(.minutes(1)))
+    func pasteLastStopsForAHeldCombination() async throws {
+        // Its keys would land under the held ⌃⌥Space, where they can become shortcuts in the
+        // app in front (spec 0036).
         let env = makeSession()
+        try await env.session.start()
+        env.store.setValue(Shortcut.combination(keyCode: 49, modifiers: [.control, .option]), for: Settings.dictationShortcut)
         try await loadModel(env, transcribing: "long enough to type in more than one chunk")
         env.session.handleActivate()
         try await Task.sleep(nanoseconds: 20_000_000)
@@ -1629,11 +1642,12 @@ struct RiverSessionTests {
         await waitUntil { env.insertionPause.isHolding }
         let second = Task { @MainActor in await session.pasteLastTranscript() }
         for _ in 0..<20 { await Task.yield() }
-        env.session.handleActivate()
+        env.hotKeys.publishForTest(.pressed(.dictation))
         #expect(env.session.currentState == .recording)
         env.insertionPause.release()
         await first.value
         await second.value
+        env.session.handleCancel()
 
         let firstChunk = TextInsertionManager.chunk(once, maxUnits: Constants.keystrokeChunkUnits)[0]
         #expect(env.accessibility.postedKeyDownTextForTesting.joined() == once + firstChunk)
@@ -1642,7 +1656,7 @@ struct RiverSessionTests {
     @MainActor
     @Test("in a tap mode, a dictation that starts leaves a Paste last typing", .timeLimit(.minutes(1)))
     func pasteLastGoesOnThroughATapModeStart() async throws {
-        // Only a held dictation key makes typing unsafe, and a tap mode holds none.
+        // Only a combination held to dictate stops a paste, and a tap mode holds no key.
         let env = makeSession()
         try await env.session.start()
         env.store.setValue(ActivationMode.singleTap, for: Settings.activationMode)
@@ -1666,11 +1680,12 @@ struct RiverSessionTests {
     }
 
     @MainActor
-    @Test("in a tap mode, Paste last types the last transcription mid-dictation, and the dictation's text follows",
-          arguments: [ActivationMode.singleTap, .doubleTap])
-    func pasteLastMidDictationInATapMode(mode: ActivationMode) async throws {
-        // The last transcription is the one before until the new one's text is delivered, and no
-        // key is held while a tap-mode dictation records (maintainer, 2026-11-27).
+    @Test("Paste last types the last transcription mid-dictation, and the dictation's text follows",
+          arguments: [ActivationMode.hold, .singleTap, .doubleTap])
+    func pasteLastMidDictation(mode: ActivationMode) async throws {
+        // The last transcription is the one before until the new one's text is delivered. A
+        // tap mode holds no key, and a lone modifier held to dictate doesn't stop the paste
+        // (maintainer, 2026-11-27 and 2026-11-28).
         let env = makeSession()
         try await env.session.start()
         env.store.setValue(mode, for: Settings.activationMode)
@@ -1753,11 +1768,13 @@ struct RiverSessionTests {
     }
 
     @MainActor
-    @Test("Paste last does nothing while a Hold dictation records")
-    func pasteLastWaitsOutRecording() async throws {
-        // The dictation key is held, and keys typed under it can become commands in the app in
-        // front (spec 0036). Hold is the mode a session starts in.
+    @Test("Paste last does nothing while a combination is held to dictate")
+    func pasteLastWaitsOutAHeldCombination() async throws {
+        // ⌃⌥Space is down, and keys typed under it can become commands in the app in front
+        // (spec 0036). Hold is the mode a session starts in.
         let env = makeSession()
+        try await env.session.start()
+        env.store.setValue(Shortcut.combination(keyCode: 49, modifiers: [.control, .option]), for: Settings.dictationShortcut)
         try await loadModel(env, transcribing: "hello again")
         env.session.handleActivate()
         try await Task.sleep(nanoseconds: 20_000_000)
@@ -1765,10 +1782,48 @@ struct RiverSessionTests {
         await env.session.handleDeactivate()
         let typed = env.accessibility.postedKeyDownTextForTesting.joined()
 
-        env.session.handleActivate()
+        env.hotKeys.publishForTest(.pressed(.dictation))
         #expect(env.session.currentState == .recording)
         await env.session.pasteLastTranscript()
         #expect(env.accessibility.postedKeyDownTextForTesting.joined() == typed)
+        env.session.handleCancel()
+    }
+
+    @MainActor
+    @Test("in Hold, Paste last pressed mid-dictation types the last transcription at once, and the dictation types in full at its release",
+          .timeLimit(.minutes(1)))
+    func pasteLastDuringAHoldDictation() async throws {
+        // The maintainer's example (2026-11-28): Right ⌥ held to dictate, then Paste last with
+        // Right ⌥ still down. That press used to throw the dictation away. 0x40 is Right ⌥'s
+        // own bit in the flags, as a keyboard sends it.
+        let env = makeSession()
+        try await env.session.start()
+        try await loadModel(env, transcribing: "first")
+        env.session.handleActivate()
+        try await Task.sleep(nanoseconds: 20_000_000)
+        env.microphone.publishForTest(makeNonSilentBuffer())
+        await env.session.handleDeactivate()
+        #expect(env.accessibility.postedKeyDownTextForTesting.joined() == "first")
+
+        env.loader.texts[env.transcription.currentModelName] = "second"
+        var discards = 0
+        let token = env.session.discards.sink { discards += 1 }
+        defer { token.cancel() }
+        let rightOption = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | 0x40)
+        env.inputMonitoring.publishForTest(.flagsChanged(keyCode: 61, flags: rightOption))
+        await waitUntil { env.session.currentState == .recording }
+        try await Task.sleep(nanoseconds: 20_000_000)
+        env.microphone.publishForTest(makeNonSilentBuffer())
+        env.keyClock.now += Constants.holdShortcutWindowSeconds
+        env.hotKeys.publishForTest(.pressed(.pasteLast))
+        await waitUntil { env.accessibility.postedKeyDownTextForTesting.joined() == "firstfirst" }
+        #expect(env.accessibility.postedKeyDownTextForTesting.joined() == "firstfirst")
+        #expect(env.session.currentState == .recording)
+        #expect(discards == 0)
+
+        env.inputMonitoring.publishForTest(.flagsChanged(keyCode: 61, flags: []))
+        await waitUntil { env.accessibility.postedKeyDownTextForTesting.joined() == "firstfirstsecond" }
+        #expect(env.accessibility.postedKeyDownTextForTesting.joined() == "firstfirstsecond")
     }
 
     @MainActor

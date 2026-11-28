@@ -660,9 +660,10 @@ struct HotkeyManagerDiscardTests {
     private let otherShortcut = HotKeyID(rawValue: 99)
 
     @MainActor
-    @Test("Hold: the recording is discarded and the modifier's release is not a stop")
+    @Test("Hold: a hot key just after the key goes down discards the recording, and the release is not a stop")
     func holdDiscardsAndSkipsRelease() {
-        // A stop would transcribe and type the few words caught before the shortcut.
+        // The key was the shortcut's own modifier: a stop would transcribe and type whatever
+        // sound the press caught.
         let (manager, hotKeys) = makeManager(mode: .hold)
         var activates = 0
         var deactivates = 0
@@ -683,6 +684,30 @@ struct HotkeyManagerDiscardTests {
         manager.handle(.flagsChanged(keyCode: 61, flags: .maskAlternate))   // the next hold works
         manager.handle(.flagsChanged(keyCode: 61, flags: []))
         #expect(activates == 2)
+        #expect(deactivates == 1)
+    }
+
+    @MainActor
+    @Test("Hold: a hot key pressed during a dictation leaves it recording, and the release still stops it")
+    func holdKeepsADictation() {
+        // Once the key has been down longer than a shortcut takes to type, the user is
+        // dictating, and a shortcut such as Copy last must not cost them what they said
+        // (maintainer, 2026-11-28).
+        var uptime: TimeInterval = 100
+        let (manager, hotKeys) = makeManager(mode: .hold, now: { uptime })
+        var activates = 0
+        var deactivates = 0
+        var discards = 0
+        manager.onActivate = { activates += 1 }
+        manager.onDeactivate = { deactivates += 1 }
+        manager.onDiscard = { discards += 1 }
+
+        manager.handle(.flagsChanged(keyCode: 61, flags: .maskAlternate))
+        uptime += Constants.holdShortcutWindowSeconds
+        hotKeys.publishForTest(.pressed(otherShortcut))
+        #expect(discards == 0)
+        manager.handle(.flagsChanged(keyCode: 61, flags: []))
+        #expect(activates == 1)
         #expect(deactivates == 1)
     }
 
@@ -727,11 +752,13 @@ struct HotkeyManagerDiscardTests {
     }
 
     @MainActor
-    private func makeManager(mode: ActivationMode) -> (HotkeyManager, HotKeyRegistry) {
+    private func makeManager(
+        mode: ActivationMode, now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) -> (HotkeyManager, HotKeyRegistry) {
         let hotKeys = HotKeyRegistry(calls: .inert)
         let manager = HotkeyManager(
             inputMonitoring: InputMonitoringCapability(), hotKeys: hotKeys,
-            initialShortcut: .modifier(keyCode: 61), initialMode: mode
+            initialShortcut: .modifier(keyCode: 61), initialMode: mode, now: now
         )
         manager.bindEventStream()
         return (manager, hotKeys)
@@ -918,12 +945,13 @@ struct HotkeyManagerActionTests {
     private let controlOptionL = Shortcut.combination(keyCode: 37, modifiers: [.control, .option])
 
     private func makeManager(
-        _ dictation: Shortcut = .modifier(keyCode: 61), mode: ActivationMode = .hold, pasteTimeout: Duration = .seconds(1)
+        _ dictation: Shortcut = .modifier(keyCode: 61), mode: ActivationMode = .hold, pasteTimeout: Duration = .seconds(1),
+        now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) -> (HotkeyManager, HotKeyRegistry) {
         let hotKeys = HotKeyRegistry(calls: .inert)
         let manager = HotkeyManager(inputMonitoring: InputMonitoringCapability(), hotKeys: hotKeys,
                                     initialShortcut: .modifier(keyCode: 61), initialMode: mode, pasteTimeout: pasteTimeout,
-                                    systemShortcuts: { [] })
+                                    systemShortcuts: { [] }, now: now)
         // Bound as `start` binds, without a real tap; a shortcut set after that registers.
         manager.bindEventStream()
         manager.setShortcut(dictation)
@@ -1012,9 +1040,39 @@ struct HotkeyManagerActionTests {
         #expect(manager.availability(of: .modifier(keyCode: 61), for: .dictate) == .available)
     }
 
-    @Test("a River shortcut pressed during a lone-modifier hold discards that recording and still runs")
+    @Test("Paste last pressed during a Hold dictation fires once its own keys lift, and the dictation goes on to its release")
+    func pasteDuringHoldDictation() {
+        // Right ⌥ held to dictate, then ⌃⌥V with Right ⌥ still down (maintainer, 2026-11-28).
+        // Right ⌥ stays down until the dictation ends, so the paste waits only for the
+        // shortcut's ⌃, and what was said is kept. The flags carry each key's own bit, as a
+        // keyboard's do: 0x40 is Right ⌥, 0x01 Left ⌃.
+        var uptime: TimeInterval = 100
+        let (manager, hotKeys) = makeManager(now: { uptime })
+        var pastes = 0, discards = 0, deactivations = 0
+        manager.onPasteLast = { pastes += 1 }
+        manager.onDiscard = { discards += 1 }
+        manager.onDeactivate = { deactivations += 1 }
+        let rightOption = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | 0x40)
+        let withLeftControl = CGEventFlags(rawValue: rightOption.rawValue | CGEventFlags.maskControl.rawValue | 0x01)
+
+        manager.handle(.flagsChanged(keyCode: 61, flags: rightOption))
+        uptime += Constants.holdShortcutWindowSeconds
+        manager.handle(.flagsChanged(keyCode: 59, flags: withLeftControl))
+        hotKeys.publishForTest(.pressed(.pasteLast))
+        #expect(pastes == 0)                                    // ⌃ is still down
+        manager.handle(.flagsChanged(keyCode: 59, flags: rightOption))
+        #expect(pastes == 1)                                    // typed with Right ⌥ still down
+        #expect(discards == 0)
+        #expect(deactivations == 0)
+
+        manager.handle(.flagsChanged(keyCode: 61, flags: []))
+        #expect(deactivations == 1)
+        #expect(pastes == 1)
+    }
+
+    @Test("a River shortcut typed with the lone-modifier Hold key discards that press's recording and still runs")
     func shortcutDuringHold() {
-        // Right ⌥ as the Hold key, then ⌃⌥V: the user is pasting, not dictating (spec 0036).
+        // Right ⌥ as the Hold key, then ⌃⌥V at once: the user is pasting, not dictating (spec 0036).
         let (manager, hotKeys) = makeManager()
         var discards = 0
         var pastes = 0

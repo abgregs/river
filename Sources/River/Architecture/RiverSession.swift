@@ -483,8 +483,8 @@ final class RiverSession {
         transcribeKeptRecordings()
     }
 
-    // internal for testability — a recording thrown away because the held dictation
-    // modifier turned out to be part of another River shortcut (spec 0036). The same
+    // internal for testability — a recording thrown away because the dictation modifier,
+    // just pressed, turned out to be part of another River shortcut (spec 0036). The same
     // `.recording → .idle` discard as `handleCancel`, but silent: the user never meant
     // to dictate, so there is no notice, and the `discarded` signal sent before
     // `.idle` tells `AppState` to play no cue.
@@ -616,10 +616,10 @@ final class RiverSession {
     /// Paste last transcription's shortcut (spec 0036): types the last transcription again at
     /// the cursor through the same insertion path, so the clipboard is never touched, after any
     /// insert still typing (planning 0039). It types at once in any state but one, a dictation
-    /// in a tap mode or one being transcribed included: the last transcription is the one
+    /// still recording or one being transcribed included: the last transcription is the one
     /// before until the new one's text is delivered, and that text takes its turn after it.
-    /// While a Hold dictation records it does nothing, and one that starts while it waits or
-    /// types stops it: its keys would land under the held dictation key (spec 0036). Nothing
+    /// While a combination is held to dictate it does nothing, and one pressed while it waits
+    /// or types stops it: its keys would land under the held combination (spec 0036). Nothing
     /// happens with no transcription yet. A change of app while it types stops it too. A stop
     /// shows nothing, and the text stays the last transcript.
     func pasteLastTranscript() async {
@@ -628,7 +628,7 @@ final class RiverSession {
             return
         }
         guard canPasteLast else {
-            logger.info("Paste last ignored: a Hold dictation is recording")
+            logger.info("Paste last ignored: the dictation combination is held")
             return
         }
         logger.info("Pasting the last transcript again (\(text.count, privacy: .public) chars)")
@@ -640,10 +640,11 @@ final class RiverSession {
         }
     }
 
-    // A Hold recording holds the dictation key down, and keys typed under it can become
-    // commands in the app in front; a tap mode holds no key.
+    // A combination held to dictate keeps a key down under ⌃, ⌥, ⇧ or ⌘, and text typed
+    // under those can become commands in the app in front. A lone modifier held to dictate
+    // doesn't stop a paste, and a tap mode holds no key.
     private var canPasteLast: Bool {
-        !(currentState == .recording && activeMode == .hold)
+        !hotkey.isCombinationHeld
     }
 
     /// The Model section's Select and Try Again (planning 0036): makes `name` the model River
