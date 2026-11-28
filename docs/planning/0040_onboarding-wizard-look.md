@@ -1,0 +1,37 @@
+# Planning: The Setup Wizard's Look (0040)
+
+**Status: agreed on the wizard mock and the water study (maintainer, 2026-11-28); not built.** The look of [0040](0040_onboarding-model-step.md)'s wizard. The mock and the study pages stay local; what was decided is here, and the values go into `Constants` with the build.
+
+## The window
+
+Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left, where Settings has its sections, each with a number that becomes a check, and what was chosen under its name; the model's step shows its ring and percentage on every later step. The left column's ground is slightly muted, the text color at 4.5 % over the tint, the same treatment the Settings window's left column takes (`feat/settings-polish`). Steps across the top were shown beside it and not chosen.
+
+- **Size:** 900 × 600 pt, fixed, so the model table shows all six models without scrolling and the window never changes shape between steps. Settings is 600 × 380, and 820 × 540 for Model.
+- **Window buttons:** River's own three, as in Settings (`WindowButtons`, `feat/settings-polish`), all dimmed: the window cannot be closed ([0040](0040_onboarding-model-step.md), decision 12).
+- **Quit River** is written out at the foot's left. **Why:** with no working close button, the one way out should be visible; the menu bar's Quit stays too.
+- **Level:** an ordinary window, in front when it opens and not floating above other apps. **Why:** granting a permission needs System Settings in front, and a floating window would sit over it.
+- **The foot** holds Back and one primary button: Continue, Reopen River on the permissions step once all three are granted and a relaunch is needed, and Done on the last step.
+
+## The steps
+
+- **Permissions:** the three rows of Settings' Permissions section, each with its one-line use and Grant. Once granted, a line says River needs to reopen, and the primary button is **Reopen River**, which relaunches River onto this step. **Why:** this replaces "quit and relaunch River" in the instructions, which left the user to do by hand what the app can do.
+- **Model:** Settings' rows without the search, the provider filter, the row menu and the folder line; the provider sits under each name, as it does there when sorted by size. The suggested model carries a small outlined **Suggested** tag beside its provider.
+- **Dictation shortcut:** the current shortcut in its outline and the Record button exactly as Settings' Dictate row draws them, with the same recorder, inside a larger section that says what the key does (maintainer, 2026-11-28: "the current shortcut and recording button UI should match identically or very very close"; the mock drew its own larger keys). Tune it in the build.
+- **Start by:** three described choices, Hold, Tap and Double-tap, each with its one-line description, in place of Settings' segmented control. **Why:** a first-time user reads all three before picking.
+- **Try it:** a field River types one trial dictation into, and a line that says how to start with the chosen shortcut and mode. While the model is not ready the field is dimmed and a line shows the model's ring and progress; Done waits for Ready.
+- **Words:** every line on the mock is a first draft, the declined press's status included ("Setup isn't finished"); they are settled in the build's review.
+
+## The opening
+
+Agreed on the wizard mock and the water study (maintainer, 2026-11-28); the mock and the study pages stay local, and the values are in the build.
+
+- **Once, on the first open.** The window is one plain field of its tint with 川 on it at full strength: no frost, the surface's ordinary contrast. One drop falls on the middle of the mark and its ring widens slowly while the mark fades evenly; the field is still for a moment; then the first step and the progress track fade in. A launch that resumes at a later step opens with a plain fade. **Why one ripple:** three in a row were tried beside it; the single slow one was kept.
+- **The ripple** is the recording indicator's, enlarged about six times, at strength 1.2 with its front at six tenths of the indicator's speed and a decay more than twice as long. **Why 1.2:** at 2.0 the ring deformed the mark; the maintainer asked for it to ripple slightly.
+- **One water for both.** The opening uses the indicator's wave and light (`KawaGlass.metal`, branch `feat/water`): rings that spread and weaken as they travel, a glint on each crest, light gathered under crests, and light that lifts and darkens what is under it. Fading the mark where the ring had passed was tried and dropped: it read as a fault, and nothing was carried anywhere.
+- **Reduce Motion:** no ripple; the mark fades in, holds and fades out, and the step follows. The pace is the calm one, about 5 s from the window opening to the first step; the mark is 150 pt tall; a click or any key ends it early and fades the step in (maintainer, 2026-11-28, taking the recommendations).
+
+## Related
+
+- [0040](0040_onboarding-model-step.md): the wizard's rules and build order.
+- [../design/kawa-identity.md](../design/kawa-identity.md): Glass, whose wave and light the opening shares; [../design/color.md](../design/color.md).
+- [0036](0036_settings-and-shortcuts.md): the Settings window the wizard's look follows.
