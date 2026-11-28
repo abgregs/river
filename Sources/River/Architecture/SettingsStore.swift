@@ -81,6 +81,26 @@ enum Settings {
         name: "keepMicrophoneReady",
         defaultValue: true
     )
+    // The setup wizard's saved progress (planning 0040), written only by
+    // `OnboardingCoordinator` and read as an `OnboardingProgress`. Complete, once on, is never
+    // turned off, so onboarding stays gone if a later version adds a step.
+    static let onboardingComplete = SettingKey<Bool>(
+        name: "onboardingComplete",
+        defaultValue: false
+    )
+    // The steps completed, by `OnboardingStep` name: a list, so a step added or reordered
+    // later doesn't move a user who is part-way through.
+    static let onboardingCompletedSteps = SettingKey<[String]>(
+        name: "onboardingCompletedSteps",
+        defaultValue: []
+    )
+    // The model chosen before onboarding is complete, saved at the choice so a quit during
+    // its download doesn't forget it; empty until then. `selectedModel` is written only once
+    // a model is ready.
+    static let onboardingModel = SettingKey<String>(
+        name: "onboardingModel",
+        defaultValue: ""
+    )
 }
 
 @MainActor
