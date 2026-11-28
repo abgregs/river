@@ -74,6 +74,15 @@ enum Settings {
         name: "streamingDictation",
         defaultValue: true
     )
+    #if !RIVER_RELEASE
+    // A folder each recording is saved to as a WAV file, for the replay corpus (planning 0039
+    // D). Empty, the default, saves nothing. No UI: set with `defaults write`, and compiled out
+    // of release builds, which never save audio (planning 0033).
+    static let saveRecordingsFolder = SettingKey<String>(
+        name: "saveRecordingsFolder",
+        defaultValue: ""
+    )
+    #endif
     // Keep the microphone running between dictations, so the first word isn't cut off
     // (planning 0033, decision 3, as amended for v0.3.0). Default on; off opens the
     // microphone only for the recording, as before 0033. Named for its on state.

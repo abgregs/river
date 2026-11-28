@@ -953,6 +953,30 @@ struct RiverSessionTests {
         #expect(env.session.hasLastTranscript)
     }
 
+    #if !RIVER_RELEASE
+    @MainActor
+    @Test("a recording is saved only while a folder is set", arguments: [false, true])
+    func recordingSavedOnlyWhenAsked(asked: Bool) async throws {
+        // River saves no audio (planning 0033); the replay corpus is the one exception, and only
+        // while the maintainer names a folder for it in a build that is not a release.
+        let env = makeSession()
+        try await env.session.start()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("corpus-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        if asked { env.store.setValue(folder.path, for: Settings.saveRecordingsFolder) }
+
+        await (try dictate(env)).value
+
+        let saved = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        #expect(saved.count == (asked ? 1 : 0))
+        if let name = saved.first {
+            // The second of sound the test spoke, as the stream got it.
+            let samples = try RecordingFile.load(from: folder.appendingPathComponent(name))
+            #expect(samples.count >= 15_000)
+        }
+    }
+    #endif
+
     @MainActor
     @Test("a switch of app after the release holds the text and types none")
     func switchAfterReleaseHoldsTheText() async throws {

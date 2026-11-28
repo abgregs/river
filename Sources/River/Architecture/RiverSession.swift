@@ -308,6 +308,9 @@ final class RiverSession {
             // key-brush, an accidental tap) decodes nothing and never waits for the model. Nothing
             // said is not a failure: no paste, no error, and no notice, since a stray brush
             // shouldn't nag (planning 0023).
+            #if !RIVER_RELEASE
+            saveRecordingIfAsked(stream.recording)
+            #endif
             let outcome = await stream.finish { [weak self] clip in
                 await self?.waitForModel(keeping: clip) ?? false
             }
@@ -327,6 +330,21 @@ final class RiverSession {
             errorSubject.send(.audioCapture(underlying: captureError))
         }
     }
+
+    #if !RIVER_RELEASE
+    // Saves the recording for the replay corpus while `saveRecordingsFolder` names a folder
+    // (planning 0039 D). Off by default, and compiled out of release builds.
+    private func saveRecordingIfAsked(_ recording: [Float]) {
+        let folder = settings.value(for: Settings.saveRecordingsFolder)
+        guard !folder.isEmpty, !recording.isEmpty else { return }
+        do {
+            let url = try RecordingFile.save(recording, in: URL(fileURLWithPath: (folder as NSString).expandingTildeInPath, isDirectory: true))
+            logger.notice("Saved this recording, \(recording.count, privacy: .public) samples, to \(LogRedaction.redactUserPaths(url.path), privacy: .public)")
+        } catch {
+            logger.error("Saving the recording failed: \(LogRedaction.redactUserPaths(error.localizedDescription), privacy: .public)")
+        }
+    }
+    #endif
 
     // The end of `handleDeactivate`'s cycle, whichever way it ended.
     private func returnToIdle() {

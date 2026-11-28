@@ -25,6 +25,8 @@ import os
 final class DictationStream {
     /// The text, or nil when the model heard no speech (`TranscriptionManager.transcribe`).
     typealias Decode = @MainActor (_ samples: [Float]) async throws -> String?
+    /// The silence trim run on each clip right before its decode.
+    typealias Trim = @MainActor (_ clip: [Float]) -> [Float]
 
     struct Outcome {
         /// The whole transcript; empty when nothing was said.
@@ -51,6 +53,7 @@ final class DictationStream {
 
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "stream")
     private let decode: Decode
+    private let trim: Trim
     private let sampleRate: Double = 16_000
     private let streams: Bool
     private let overlapSamples: Int
@@ -83,6 +86,15 @@ final class DictationStream {
     /// streaming was off, and release decodes it in one piece.
     private(set) var cutCount = 0
 
+    /// Segments whose overlap with the one before did not align, each decoded again on its own
+    /// (planning 0039, Findings explored).
+    private(set) var unalignedOverlapCount = 0
+
+    #if !RIVER_RELEASE
+    /// The whole recording as the capture delivered it, for the replay corpus (planning 0039 D).
+    var recording: [Float] { samples }
+    #endif
+
     /// Called whenever the shown text changes: the transcript, then any provisional text.
     var onTextChange: ((String) -> Void)?
 
@@ -96,10 +108,12 @@ final class DictationStream {
     var shownText: String { [joiner.text, provisional].filter { !$0.isEmpty }.joined(separator: " ") }
 
     /// `streaming` false keeps every decode for release: nothing is cut or decoded while the
-    /// user speaks, and the recording is decoded in one piece.
+    /// user speaks, and the recording is decoded in one piece. `trim` is `trimSilence` unless the
+    /// replay harness tunes it.
     init(
         decode: @escaping Decode,
         streaming: Bool = true,
+        trim: @escaping Trim = { DictationStream.trimSilence($0) },
         segmenter: SpeechSegmenter = SpeechSegmenter(),
         overlapSeconds: Double = Constants.streamingOverlapSeconds,
         tailMinVoicedSeconds: Double = Constants.streamingTailMinVoicedSeconds,
@@ -107,6 +121,7 @@ final class DictationStream {
         provisionalMinVoicedSeconds: Double = Constants.streamingProvisionalMinVoicedSeconds
     ) {
         self.decode = decode
+        self.trim = trim
         self.streams = streaming
         self.segmenter = segmenter
         self.overlapSamples = Int(overlapSeconds * 16_000)
@@ -117,8 +132,10 @@ final class DictationStream {
 
     /// A recording a failed load kept (planning 0004), decoded in one piece through the same
     /// path as a dictation's release. There is no wait: it runs once the model is ready.
-    static func transcribe(_ recording: [Float], decode: @escaping Decode) async -> Outcome {
-        let stream = DictationStream(decode: decode, streaming: false)
+    static func transcribe(
+        _ recording: [Float], trim: @escaping Trim = { DictationStream.trimSilence($0) }, decode: @escaping Decode
+    ) async -> Outcome {
+        let stream = DictationStream(decode: decode, streaming: false, trim: trim)
         stream.append(recording)
         return await stream.finish()
     }
@@ -300,7 +317,7 @@ final class DictationStream {
     // The one-piece decode: `range` trimmed once, waited for, and decoded in one call. False
     // when `whenReady` ended the dictation.
     private func decodeInOnePiece(_ range: Range<Int>, whenReady: @MainActor (_ clip: [Float]) async -> Bool) async throws -> Bool {
-        let clip = Self.trimSilence(Array(samples[range]))
+        let clip = trim(Array(samples[range]))
         guard !clip.isEmpty else {
             logger.info("One piece: no speech in \(self.seconds(range.count), privacy: .public) s, nothing to decode")
             return true
@@ -325,6 +342,7 @@ final class DictationStream {
                     onTextChange?(shownText)
                     return
                 }
+                unalignedOverlapCount += 1
                 logger.info("Overlap did not align; decoding the segment on its own")
             }
         }
@@ -351,7 +369,7 @@ final class DictationStream {
 
     // The clip with silence trimmed, decoded; nil when it holds no speech.
     private func decodeClip(_ range: Range<Int>, forTranscript: Bool = true) async throws -> String? {
-        let clip = Self.trimSilence(Array(samples[range]))
+        let clip = trim(Array(samples[range]))
         guard !clip.isEmpty else { return nil }
         if forTranscript { return try await decodeForTranscript(clip) }
         return try await decode(clip)
