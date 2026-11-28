@@ -28,15 +28,16 @@ cask "river" do
     On first launch, onboarding guides you through granting them in
     System Settings -> Privacy & Security.
 
-    First launch downloads the speech model (~490 MB). Every launch and
-    dictation after that is fully on-device.
+    River downloads each speech model you use (150 MB to 1.6 GB). Once a
+    model is downloaded, dictation with it is fully on-device.
   EOS
 
-  # `zap` also removes the app-specific model cache (~490 MB, more if other
-  # models were tried); a plain
-  # uninstall leaves it in place so a reinstall need not re-download it.
+  # `zap` also removes every downloaded model (150 MB to 1.6 GB each) and
+  # Core ML's compiled copies of them in the caches folder; a plain uninstall
+  # leaves both in place so a reinstall need not download or compile again.
   zap trash: [
     "~/Library/Preferences/com.river.app.plist",
     "~/Library/Application Support/River",
+    "~/Library/Caches/com.river.app",
   ]
 end
