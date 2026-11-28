@@ -33,9 +33,9 @@ final class HotkeyManager {
     /// The cancel gesture fired (planning 0017). `RiverSession` guards it to
     /// `.recording`, so firing outside a recording is a harmless no-op.
     var onCancel: (() -> Void)?
-    /// A River hot key was pressed while a lone-modifier dictation key was held in
-    /// Hold mode: the user is running a shortcut, not dictating, so the recording
-    /// is thrown away with no cue (spec 0036). Guarded to `.recording` like cancel.
+    /// A River hot key was pressed just after a lone-modifier dictation key went down in
+    /// Hold mode: the user is typing that shortcut with the key, not dictating, so the
+    /// recording is thrown away with no cue (spec 0036). Guarded to `.recording` like cancel.
     var onDiscard: (() -> Void)?
     /// Paste last transcription's shortcut, once every modifier is up.
     var onPasteLast: (() -> Void)?
@@ -53,12 +53,18 @@ final class HotkeyManager {
     private let tapMachine: TapStateMachine
     // Press latch for a lone-modifier shortcut.
     private var isKeyDown = false
-    // A River hot key went down during this lone-modifier press, so its release is
-    // not a stop (Hold) or a tap (tap modes).
+    // A River hot key took this lone-modifier press for its own shortcut, so its release
+    // is not a stop (Hold) or a tap (tap modes).
     private var isKeyPressSpent = false
-    // A combination press started a Hold recording that has not stopped yet. The
-    // key's release and a modifier lifting both stop it, and only the first counts.
-    private var isCombinationHeld = false
+    // When the lone-modifier key went down. A River hot key within `holdShortcutWindow` of
+    // it is a shortcut typed with the key; one after it is pressed during a dictation.
+    private var keyDownAt: TimeInterval = 0
+    private let holdShortcutWindow: TimeInterval
+    private let now: () -> TimeInterval
+    /// A combination press started a Hold recording that has not stopped yet. The
+    /// key's release and a modifier lifting both stop it, and only the first counts.
+    /// While it is held, the session types no Paste last under it.
+    private(set) var isCombinationHeld = false
     // Press latch for the cancel modifier, tracked separately from the activation
     // key so a cancel-key edge never disturbs the activation latch (and vice versa).
     private var isCancelKeyDown = false
@@ -88,6 +94,8 @@ final class HotkeyManager {
     private var isResumePending = false
     // Whether any modifier is down, as the tap's last event said; followed even while paused.
     private var isModifierHeld = false
+    // That event's flags, which name each modifier that is down.
+    private var heldFlags: CGEventFlags = []
     private let resumeDeadline: Duration
     private var resumeDeadlineTask: Task<Void, Never>?
     private let systemShortcuts: () -> [SystemShortcuts.Entry]
@@ -100,7 +108,9 @@ final class HotkeyManager {
         cancelKeyCode: Int = Constants.cancelKeyCode,
         resumeDeadline: Duration = .seconds(Constants.shortcutResumeDeadlineSeconds),
         pasteTimeout: Duration = .seconds(Constants.pasteKeyUpTimeoutSeconds),
-        systemShortcuts: @escaping () -> [SystemShortcuts.Entry] = SystemShortcuts.enabled
+        holdShortcutWindow: TimeInterval = Constants.holdShortcutWindowSeconds,
+        systemShortcuts: @escaping () -> [SystemShortcuts.Entry] = SystemShortcuts.enabled,
+        now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.inputMonitoring = inputMonitoring
         self.hotKeys = hotKeys
@@ -109,7 +119,9 @@ final class HotkeyManager {
         self.cancelKeyCode = cancelKeyCode
         self.resumeDeadline = resumeDeadline
         self.pasteTimeout = pasteTimeout
+        self.holdShortcutWindow = holdShortcutWindow
         self.systemShortcuts = systemShortcuts
+        self.now = now
         self.tapMachine = TapStateMachine(mode: initialMode, windowMs: Constants.doubleTapWindowMs)
     }
 
@@ -326,13 +338,14 @@ final class HotkeyManager {
     // tap reports its modifiers lifting.
     func handle(_ event: TapEvent) {
         if case .flagsChanged(_, let flags) = event {
+            heldFlags = flags
             isModifierHeld = !flags.isDisjoint(with: Self.modifierFlags)
         }
         guard !isPaused else {
             if isResumePending, !isModifierHeld { finishResume() }
             return
         }
-        if isPastePending, !isModifierHeld { firePaste() }
+        if isPastePending, !isPasteBlocked { firePaste() }
         switch event {
         case .flagsChanged(let keyCode, let flags):
             // The cancel modifier (planning 0017) is interpreted off the same
@@ -388,19 +401,17 @@ final class HotkeyManager {
         }
     }
 
-    // Esc cancels. Any other River hot key runs its action; pressed while a lone-modifier
-    // dictation key is held, that modifier is part of the shortcut, not a dictation, so a
-    // Hold recording it started is thrown away (spec 0036). Toggle live text is the exception
-    // in Hold: it only changes what the panel shows, so the user can show the text while
-    // dictating, and the recording goes on (planning 0034).
+    // Esc cancels. Any other River hot key runs its action. Pressed while a lone-modifier
+    // dictation key is down, it either belongs to a dictation, which goes on, or took the
+    // key for its own shortcut (`isDictating(through:)`): then a Hold recording that press
+    // started is thrown away, and in a tap mode the press is not a tap (spec 0036).
     private func handleOtherHotKey(_ id: HotKeyID) {
         if id == .cancelRecording {
             logger.info("Cancel gesture (Esc)")
             onCancel?()
             return
         }
-        let keepsHoldRecording = id == .toggleLiveText && mode == .hold
-        if case .modifier = shortcut, isKeyDown, !isKeyPressSpent, !keepsHoldRecording {
+        if case .modifier = shortcut, isKeyDown, !isKeyPressSpent, !isDictating(through: id) {
             isKeyPressSpent = true
             logger.info("Hot key \(id.rawValue, privacy: .public) pressed during the dictation key; that press is not a dictation")
             if mode == .hold { onDiscard?() }
@@ -413,11 +424,20 @@ final class HotkeyManager {
         }
     }
 
+    // Whether a Hold recording goes on through hot key `id`, pressed with the lone-modifier
+    // key down. Toggle live text always: it only changes what the panel shows (planning
+    // 0034). Any other once the key has been down longer than a shortcut takes to type: the
+    // user is dictating, and a shortcut must never cost them what they said (spec 0036).
+    private func isDictating(through id: HotKeyID) -> Bool {
+        guard mode == .hold else { return false }
+        return id == .toggleLiveText || now() - keyDownAt >= holdShortcutWindow
+    }
+
     // Carbon reports the press with its modifiers still down, and typed text arriving under a
     // held ⌃ or ⌘ could become commands in the app in front, so the paste waits for the tap to
-    // report every modifier up (spec 0036).
+    // report them up (spec 0036).
     private func pasteWhenKeysUp() {
-        guard isModifierHeld else { return firePaste() }
+        guard isPasteBlocked else { return firePaste() }
         guard !isPastePending else { return }
         isPastePending = true
         pasteDeadlineTask = Task { @MainActor [weak self, pasteTimeout] in
@@ -426,6 +446,16 @@ final class HotkeyManager {
             self.logger.info("No key-up from the tap; pasting anyway")
             self.firePaste()
         }
+    }
+
+    // Whether a modifier is down that the paste waits for. The lone-modifier key of a Hold
+    // dictation still recording is not one: it stays down until the dictation ends, and the
+    // paste types while it records.
+    private var isPasteBlocked: Bool {
+        guard mode == .hold, case .modifier(let keyCode) = shortcut, isKeyDown, !isKeyPressSpent else {
+            return isModifierHeld
+        }
+        return ModifierKey.allCases.contains { $0.keyCode != keyCode && $0.isDown(rawFlags: heldFlags.rawValue) }
     }
 
     private func firePaste() {
@@ -442,6 +472,7 @@ final class HotkeyManager {
     private func handleModifierEdge(isDown: Bool) {
         guard isDown != isKeyDown else { return }
         isKeyDown = isDown
+        if isKeyDown { keyDownAt = now() }
         if !isKeyDown, isKeyPressSpent {
             isKeyPressSpent = false
             return

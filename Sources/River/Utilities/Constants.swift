@@ -51,6 +51,12 @@ enum Constants {
     // commands in the app in front (spec 0036). If the tap reports no key-up for this long, it
     // types anyway.
     static let pasteKeyUpTimeoutSeconds: Double = 1
+    // In Hold with a lone-modifier key, a River shortcut pressed within this long of the key
+    // going down was typed with that key (Right ⌥ as the ⌥ of ⌃⌥V), so the recording the
+    // press started is thrown away. Pressed later, it lands in a dictation, which goes on
+    // (spec 0036). A judgment, not a measurement: a shortcut is typed well inside a second,
+    // and nobody dictates and then presses one that fast.
+    static let holdShortcutWindowSeconds: Double = 1
 
     // Double-tap detection window. Two complete taps within this many milliseconds
     // start a recording. Deliberately an internal tunable, NOT a user setting:
