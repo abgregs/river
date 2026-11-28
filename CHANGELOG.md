@@ -20,9 +20,10 @@ show as raw text. -->
 
 ### Added
 
-- A switch in Settings, "Only use the microphone while dictating", restores the previous behaviour: the microphone opens on the key press and closes after the recording. Off by default.
+- A switch in Settings, "Keep the microphone ready", on by default. Turned off, it restores the previous behaviour: the microphone opens on the key press and closes after the recording.
+- Live text: ⌃⌥L shows or hides your words above the recording indicator as you speak. It starts hidden, and River remembers your choice.
 - A new recording indicator, Glass: a pane of frost over 川 that your voice ripples and clears, with stronger ripples when you speak louder.
-- You can dictate before the speech model is ready. River records as usual and types your words once the model has downloaded and is ready. If you finish speaking first, a line beside the recording indicator shows what it is waiting for: the download with its percentage, then the preparation, then a check as the text types.
+- You can dictate before the speech model is ready. River records as usual and types your words once the model has downloaded and is ready. If you finish speaking first, a status in the recording indicator's place shows what it is waiting for: the download with its percentage, then the preparation, then a check as the text types.
 - If the model fails to load, River keeps your recording and transcribes it the next time the model loads, holding the text for Paste last instead of typing it. Settings shows how many recordings it kept. Kept recordings stay in memory only, so quitting River discards them.
 - While a dictation waits for the model, the menu offers Cancel Dictation, which discards it. The model keeps loading.
 
@@ -30,8 +31,10 @@ show as raw text. -->
 
 - A new mark: River is now 川, in the menu bar and in the app icon. While River records, a red dot sits beside 川 in the menu bar; while it transcribes, the dot turns a muted gray.
 - The recording indicator draws 川 and is monochrome. When you press, the panel appears, then 川's strokes, faint, then the frosted glass once the microphone hears you; on release the glass leaves, the strokes stay while River transcribes, then the panel leaves. Nothing shows while River loads its model at launch.
-- The model's download and preparation show as a ring, with the real download percentage, beside the recording indicator, in Settings and in the menu bar, in place of Settings' sliding bar and the menu bar's arrow and ellipsis. A model that couldn't load shows the ring in red with an exclamation mark.
-- The floating panels (the indicator, messages and the live transcript) are now solid, lit from the upper left with a bright edge, so they look the same over any desktop.
+- The model's download and preparation show as a ring, with the real download percentage, in the recording indicator's place, in Settings and in the menu bar, in place of the menu bar's arrow and ellipsis. A model that couldn't load shows the ring in red with an exclamation mark.
+- The floating panels (the recording indicator, statuses and the live text) follow Light and Dark mode, and are solid, so they look the same over any desktop. The recording indicator is lit from the upper left like a pane of glass.
+- The recording indicator is a small square just above the Dock, or just above the bottom of the screen when the Dock is hidden.
+- River transcribes while you speak, so the text of a long dictation types soon after you stop. It is still typed once, at the end.
 - When River can't type a dictation, because you switched apps or no text field has focus, one message says "Couldn't paste" and names the Paste last shortcut. River holds the text until you paste it.
 - Paste last works while you dictate, and while River transcribes: it types the previous transcription at once, and the new dictation's text follows. It used to do nothing until River was idle. In Hold mode with a single modifier key, such as Right ⌥, pressing Paste last or Copy last while you dictated used to throw that dictation away; now the dictation carries on until you release the key.
 - A dictation in which the model hears no words now ends quietly with every model: nothing is typed and no error shows, and the live text keeps going. A Whisper model used to show "Couldn't transcribe".
@@ -48,6 +51,8 @@ show as raw text. -->
 - A recording no longer stops hearing you when the audio device changes part-way, for example when a microphone is unplugged. The first recording with AirPods connected used to come back empty for this reason.
 - A recording whose audio stops arriving part-way now ends on its own within a couple of seconds, types the words heard before the loss, and says so, instead of running on and typing the fragment as if it were the whole dictation.
 - The last character of a dictation typed into Claude Code no longer lands earlier in the text.
+- A long dictation typed into a terminal app such as Claude Code loses text less often: River pauses for an instant between groups of keystrokes. It can still happen (see Known issues).
+- The recording indicator no longer stops appearing after a full-screen window closes. It used to stay hidden on every desktop until River was relaunched.
 - Pressing Paste last twice quickly types the text twice, one after the other, instead of mixing the two.
 - Paste last stops when you press and hold a dictation shortcut made of several keys, such as ⌃⌥Space, whether it is typing or waiting to type, so its text never arrives under those keys.
 - After you cancel a dictation, River finishes the transcription it was running before it transcribes the recordings it kept, instead of running both at once.
