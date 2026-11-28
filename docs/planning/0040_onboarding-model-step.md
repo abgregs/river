@@ -97,6 +97,10 @@ Known rough edges, not changes: with nothing chosen, the Model section's block n
 - **That a `v0.2.1` download passes today's full file-set check:** `v0.2.1` checked `AudioEncoder` alone.
 - **How the window stays in front of other apps,** and what it offers for the relaunch a grant needs, now that only quitting leaves it: the design round.
 
+## The window
+
+Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left, where Settings has its sections, each with a number that becomes a check, and what was chosen under its name; the model's step shows its ring and percentage on every later step. The left column's ground is slightly muted, the text color at 4.5 % over the tint, the same treatment the Settings window's left column takes (`feat/settings-polish`). Steps across the top were shown beside it and not chosen.
+
 ## The opening
 
 Agreed on the wizard mock and the water study (maintainer, 2026-11-28); the mock and the study pages stay local, and the values are in the build.
