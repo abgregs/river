@@ -90,6 +90,14 @@ struct MenuBarPresentationTests {
 
     // The asset names are the contract with the bundle: `make verify` checks these files
     // ship, so a renamed case must fail here before it silently blanks the menu bar.
+    // planning 0040: before a first choice no load runs, so a ring would show a download that
+    // isn't happening.
+    @Test("with no model chosen, the menu bar draws no ring")
+    func notChosenDrawsNoRing() {
+        #expect(MenuBarPresentation.Ring.of(.notChosen, fraction: nil) == nil)
+        #expect(MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .notChosen).icon == .glyph(.ready))
+    }
+
     @Test("the glyphs map to their shipped asset names")
     func glyphAssetNames() {
         #expect(MenuBarPresentation.Glyph.assetNames == ["MenuBarReady", "MenuBarWithDot"])

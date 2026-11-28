@@ -309,7 +309,7 @@ final class AppState {
         switch modelLoadState {
         case .downloading: .downloading
         case .loading: .preparing
-        case .ready, .failed: nil
+        case .ready, .failed, .notChosen: nil
         }
     }
 

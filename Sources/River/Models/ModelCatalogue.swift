@@ -84,6 +84,8 @@ enum ModelCatalogue {
             case .downloading: return .downloading
             case .loading: return .preparing
             case .failed: return .failed
+            // Nothing is in use until a model is chosen: its row reads like any other's.
+            case .notChosen: return nil
             }
         }
         guard let next = selection.next, next.target == name else { return nil }

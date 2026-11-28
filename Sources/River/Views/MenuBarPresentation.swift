@@ -34,7 +34,7 @@ enum MenuBarPresentation {
             case .downloading: return Ring(phase: .downloading, eighths: eighths ?? 0)
             case .loading: return Ring(phase: .preparing, eighths: nil)
             case .failed: return Ring(phase: .failed, eighths: eighths)
-            case .ready: return nil
+            case .ready, .notChosen: return nil
             }
         }
 
