@@ -1,6 +1,6 @@
 # Planning: One Owner per Dictation Pipeline Rule (0039)
 
-**Status: A, B and C built 2026-11-23 on `refactor/pipeline-owners`, one PR, smoke-tested on device 2026-11-24, merged as [#100](https://github.com/abgregs/river/pull/100) (2026-11-24). Its review's six items were settled 2026-11-25: three fixed on `fix/pipeline-review`, three decided for D below. D follows.** Designed from an architecture review of the dictation pipeline on PR 11's branch (`feat/preparing-treatment`), after PR 11's smoke test; the maintainer made the four decisions below the same day.
+**Status: A, B and C built 2026-11-23 on `refactor/pipeline-owners`, one PR, smoke-tested on device 2026-11-24, merged as [#100](https://github.com/abgregs/river/pull/100) (2026-11-24). Its review's six items were settled 2026-11-25: three fixed on `fix/pipeline-review`, three decided for D below. D's harness and recording switch were built 2026-11-28; its corpus is still to record.** Designed from an architecture review of the dictation pipeline on PR 11's branch (`feat/preparing-treatment`), after PR 11's smoke test; the maintainer made the four decisions below the same day.
 
 ## Why
 
@@ -79,6 +79,7 @@ What holds, and stays: one import per engine; every decode through `Transcriptio
   14. `silence-01`: 5 s of room tone (`silence-heavy`, empty reference).
   15. `breath-01`: breathing and a key tap, no words (`silence-heavy`, empty reference).
   16. `long-03`: about 3 minutes of natural speech with pauses, replayed with streaming off on every model, so each engine splits it in one piece (decision 3).
+- **Built 2026-11-28 on `feat/replay-harness`; the corpus is still to record.** The switch is the hidden setting `saveRecordingsFolder`, and how to record and run is in [test-harnesses.md](../conventions/test-harnesses.md). The replay feeds each clip at the pace it was spoken, counts the overlaps that do not align, and takes the trim's gate and margins from the environment. Every clip is replayed both ways, `long-03` included. Checked with a three-clip corpus spoken by the system voice, on Whisper Base: the scorecard is written, and a clip of silence reports "trimmedToNothing". In that run the streamed replay of a clip with two pauses lost its first word, which the one-piece replay kept; whether real recordings show the same is for the corpus to say.
 
 ## Findings explored
 
