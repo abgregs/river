@@ -30,7 +30,8 @@ private struct MenuBarLabel: View {
             state: appState.state,
             hasError: appState.errorMessage != nil,
             modelLoadState: appState.modelLoadState,
-            fraction: appState.downloadFraction
+            fraction: appState.downloadFraction,
+            dictationAllowed: appState.isDictationAllowed
         )
         switch visual.icon {
         case .glyph(let glyph):
@@ -178,7 +179,8 @@ private struct MenuBarContent: View {
             state: appState.state,
             hasError: appState.errorMessage != nil,
             modelLoadState: appState.modelLoadState,
-            fraction: appState.downloadFraction
+            fraction: appState.downloadFraction,
+            dictationAllowed: appState.isDictationAllowed
         )
         if let ring = visual.statusRing {
             Label {

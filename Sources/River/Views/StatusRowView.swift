@@ -49,7 +49,7 @@ struct StatusRowWords: Equatable {
         let errors: [RiverError] = [
             .audioCapture(underlying: Failure()),
             .audioCapture(underlying: AudioCaptureError.captureIncomplete(capturedSeconds: 1, recordingSeconds: 2)),
-            .transcription(underlying: Failure()), .textInsertion(underlying: Failure()),
+            .transcription(underlying: Failure()), .textInsertion(underlying: Failure()), .setupIncomplete,
         ] + ["Microphone", "Accessibility", "Input Monitoring"].map { .permission(capability: $0) }
         return [of(.model(.downloading), frame: full, pasteLast: pasteLast), of(.model(.preparing), frame: nil, pasteLast: pasteLast),
                 of(.model(.ready), frame: nil, pasteLast: pasteLast), of(.model(.failed), frame: failed, pasteLast: pasteLast),

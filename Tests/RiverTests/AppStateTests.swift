@@ -287,6 +287,17 @@ struct AppStateTests {
         #expect(appState.inputLevel == 1.0)
     }
 
+    @MainActor
+    @Test("bind(to:) wires whether setup allows dictation from the real session")
+    func bindWiresDictationAllowed() {
+        // Without this sink the menu bar would say "Ready" through a first run's setup, when
+        // a press is declined (planning 0040).
+        let env = makeBoundEnv()
+        #expect(env.appState.isDictationAllowed)
+        env.store.setValue(false, for: Settings.onboardingComplete)
+        #expect(!env.appState.isDictationAllowed)
+    }
+
     // MARK: - Test environment
 
     @MainActor
@@ -316,6 +327,9 @@ struct AppStateTests {
             inputMonitoring: inputMonitoring, hotKeys: hotKeys, initialShortcut: .modifier(keyCode: 62)
         )
         let store = SettingsStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        // Onboarding complete, as on every install past its setup, or the setup gate would
+        // decline the cycle (planning 0040).
+        store.setValue(true, for: Settings.onboardingComplete)
         let transcription = TranscriptionManager()
         // Unit tests never load the real model — mark ready so a dictation
         // never waits for one.

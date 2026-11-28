@@ -71,8 +71,11 @@ enum MenuBarPresentation {
     // (.recording / .processing) keep their own icon; a dictation waiting for the model says in
     // the status line what it waits for, in place of "Processing...". `fraction` is the model
     // in use's download.
+    //
+    // Until setup lets River dictate (planning 0040), idle never says "Ready": a press would be
+    // declined. A model the user has chosen still shows its ring and its words.
     static func visual(state: RiverState, hasError: Bool, modelLoadState: ModelLoadState = .ready,
-                       fraction: Double? = nil) -> Visual {
+                       fraction: Double? = nil, dictationAllowed: Bool = true) -> Visual {
         let ring = Ring.of(modelLoadState, fraction: fraction)
         let words = ring.map { statusLabel($0, fraction: fraction) }
         switch state {
@@ -83,7 +86,7 @@ enum MenuBarPresentation {
         case .idle:
             if let ring, let words { return Visual(icon: .ring(ring), statusLabel: words, statusRing: ring) }
             let icon: Icon = hasError ? .symbol("exclamationmark.triangle") : .glyph(.ready)
-            return Visual(icon: icon, statusLabel: "Ready")
+            return Visual(icon: icon, statusLabel: dictationAllowed ? "Ready" : "Setup isn’t finished")
         }
     }
 

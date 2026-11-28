@@ -27,6 +27,7 @@ struct ErrorStatusPresentationTests {
             .audioCapture(underlying: Self.dummy),
             .transcription(underlying: Self.dummy),
             .permission(capability: "Accessibility"),
+            .setupIncomplete,
         ]
         for error in errors {
             let status = try Self.errorStatus(for: error)
@@ -58,6 +59,16 @@ struct ErrorStatusPresentationTests {
         let status = try Self.errorStatus(for: .permission(capability: "Input Monitoring"))
         #expect(status.headline == "Input Monitoring access needed")
         #expect(status.detail == "Grant it in Settings")
+    }
+
+    @Test("a press before setup is finished says so and points at River's setup window")
+    func setupIncompleteNamesTheFix() throws {
+        // Without a status the declined press would look like a dead key: nothing recorded,
+        // nothing shown (planning 0040). Draft words, settled in review.
+        let status = try Self.errorStatus(for: .setupIncomplete)
+        #expect(status.headline == "Setup isn’t finished")
+        #expect(status.detail == "Continue in River’s setup window")
+        #expect(status.mark == .failed)
     }
 
     @Test("an incomplete capture gets its own headline, not the check-your-microphone detail")

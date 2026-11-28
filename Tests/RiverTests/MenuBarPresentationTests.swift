@@ -98,6 +98,20 @@ struct MenuBarPresentationTests {
         #expect(MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .notChosen).icon == .glyph(.ready))
     }
 
+    // planning 0040: a press is declined until setup lets River dictate, so "Ready" would be
+    // a lie; a model the user has chosen still shows its own progress.
+    @Test("before setup allows dictation, idle says setup isn't finished, never Ready")
+    func setupNotFinished() {
+        let idle = MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .notChosen, dictationAllowed: false)
+        #expect(idle == .init(icon: .glyph(.ready), statusLabel: "Setup isn’t finished"))
+        // Ready, with a step still to confirm: still not "Ready".
+        #expect(MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .ready, dictationAllowed: false).statusLabel
+            == "Setup isn’t finished")
+        let downloading = MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .downloading,
+                                                     fraction: 0.5, dictationAllowed: false)
+        #expect(downloading.statusLabel == "Downloading model… 50%")
+    }
+
     @Test("the glyphs map to their shipped asset names")
     func glyphAssetNames() {
         #expect(MenuBarPresentation.Glyph.assetNames == ["MenuBarReady", "MenuBarWithDot"])
