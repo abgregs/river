@@ -38,8 +38,9 @@ final class SettingsWindowModel {
 }
 
 /// The Settings window's content (planning 0036): the rail of sections on the left, ending on
-/// the version line, and the chosen section on the right. The window around it is native;
-/// this view draws River's tint and its own monochrome controls.
+/// the version line, and the chosen section on the right. The window around it is native,
+/// but for its three buttons; this view draws River's tint, those buttons and its own
+/// monochrome controls.
 struct SettingsWindowView: View {
     @Bindable var model: SettingsWindowModel
     @Environment(\.colorScheme) private var colorScheme
@@ -49,6 +50,7 @@ struct SettingsWindowView: View {
         HStack(spacing: 0) {
             SettingsRail(model: model)
                 .frame(width: Constants.settingsRailWidth)
+                .background(ink.opacity(Constants.settingsRailTintOpacity))
                 .overlay(alignment: .trailing) { Rectangle().fill(ink.opacity(0.08)).frame(width: 1) }
             pane
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -56,6 +58,10 @@ struct SettingsWindowView: View {
         .font(.system(size: 13))
         .foregroundStyle(ink.color)
         .background(Color(nsColor: Palette.windowTint))
+        .overlay(alignment: .topLeading) {
+            WindowButtons { NSApp.keyWindow?.performClose(nil) }
+                .padding([.top, .leading], Constants.windowButtonInset)
+        }
         .ignoresSafeArea()
         // ⌘W closes the window. River is a menu bar app with no menu bar of its own, so no
         // File menu supplies it.
