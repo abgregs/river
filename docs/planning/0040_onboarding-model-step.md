@@ -97,6 +97,16 @@ Known rough edges, not changes: with nothing chosen, the Model section's block n
 - **That a `v0.2.1` download passes today's full file-set check:** `v0.2.1` checked `AudioEncoder` alone.
 - **How the window stays in front of other apps,** and what it offers for the relaunch a grant needs, now that only quitting leaves it: the design round.
 
+## The opening
+
+Agreed on the wizard mock and the water study (maintainer, 2026-11-28); the mock and the study pages stay local, and the values are in the build.
+
+- **Once, on the first open.** The window is one plain field of its tint with 川 on it at full strength: no frost, the surface's ordinary contrast. One drop falls on the middle of the mark and its ring widens slowly while the mark fades evenly; the field is still for a moment; then the first step and the progress track fade in. A launch that resumes at a later step opens with a plain fade. **Why one ripple:** three in a row were tried beside it; the single slow one was kept.
+- **The ripple** is the recording indicator's, enlarged about six times, at strength 1.2 with its front at six tenths of the indicator's speed and a decay more than twice as long. **Why 1.2:** at 2.0 the ring deformed the mark; the maintainer asked for it to ripple slightly.
+- **One water for both.** The opening uses the indicator's wave and light (`KawaGlass.metal`, branch `feat/water`): rings that spread and weaken as they travel, a glint on each crest, light gathered under crests, and light that lifts and darkens what is under it. Fading the mark where the ring had passed was tried and dropped: it read as a fault, and nothing was carried anywhere.
+- **Reduce Motion:** no ripple; the mark fades in, holds and fades out, and the step follows.
+- Still to settle on the mock: the pace, the mark's size (150 pt in a 600 pt window), and whether a click or a key ends it early.
+
 ## On-device checks
 
 Move the models folder aside, never delete it, and remove the preferences (`defaults delete com.river.app`) for a first run ([../conventions/local-builds.md](../conventions/local-builds.md)).
