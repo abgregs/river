@@ -22,6 +22,12 @@ show as raw text. -->
 
 - A switch in Settings, "Keep the microphone ready", on by default. Turned off, it restores the previous behaviour: the microphone opens on the key press and closes after the recording.
 - Live text: ⌃⌥L shows or hides your words above the recording indicator as you speak. It starts hidden, and River remembers your choice.
+- You record the dictation shortcut in Settings instead of picking it from a list: a single modifier key, or a combination such as ⌃⌥Space. Either works in Hold, Tap and Double-tap.
+- Two shortcuts bring back your last transcription: Paste last (⌃⌥V) types it again at the cursor, without touching the clipboard, and Copy last (⌃⌥C) copies it. Both can be changed in Settings.
+- Esc cancels a recording, as fn does. Esc reaches other apps as usual between recordings.
+- Two more speech models: NVIDIA Parakeet TDT v2, and Fermion Research's Phonon-2, which needs macOS 15.
+- Settings' Model section names the folder where models are saved and the space they take, and deletes a downloaded model you no longer use.
+- Clicking the version in Settings opens About River, which credits each model and open-source package with its licence.
 - A new recording indicator, Glass: a pane of frost over 川 that your voice ripples and clears, with stronger ripples when you speak louder.
 - You can dictate before the speech model is ready. River records as usual and types your words once the model has downloaded and is ready. If you finish speaking first, a status in the recording indicator's place shows what it is waiting for: the download with its percentage, then the preparation, then a check as the text types.
 - If the model fails to load, River keeps your recording and transcribes it the next time the model loads, holding the text for Paste last instead of typing it. Settings shows how many recordings it kept. Kept recordings stay in memory only, so quitting River discards them.
@@ -29,6 +35,9 @@ show as raw text. -->
 
 ### Changed
 
+- A new Settings window with five sections: Shortcuts, Dictation, Model, General and Permissions. Its Permissions section replaces the menu's Permissions… item.
+- Choosing another model keeps the current one working until the new one is downloaded and ready. A model chosen during a dictation takes over when that dictation ends.
+- Caps Lock and fn can no longer be the dictation key. A saved Caps Lock or fn becomes Right ⌥, the default.
 - A new mark: River is now 川, in the menu bar and in the app icon. While River records, a red dot sits beside 川 in the menu bar; while it transcribes, the dot turns a muted gray.
 - The recording indicator draws 川 and is monochrome. When you press, the panel appears, then 川's strokes, faint, then the frosted glass once the microphone hears you; on release the glass leaves, the strokes stay while River transcribes, then the panel leaves. Nothing shows while River loads its model at launch.
 - The model's download and preparation show as a ring, with the real download percentage, in the recording indicator's place, in Settings and in the menu bar, in place of the menu bar's arrow and ellipsis. A model that couldn't load shows the ring in red with an exclamation mark.
@@ -53,6 +62,10 @@ show as raw text. -->
 - The last character of a dictation typed into Claude Code no longer lands earlier in the text.
 - A long dictation typed into a terminal app such as Claude Code loses text less often: River pauses for an instant between groups of keystrokes. It can still happen (see Known issues).
 - The recording indicator no longer stops appearing after a full-screen window closes. It used to stay hidden on every desktop until River was relaunched.
+- A model that fails to load can be tried again from Settings, with Try Again. It used to need a relaunch.
+- River no longer waits several seconds before typing when the app in front is slow to answer macOS's accessibility requests.
+- River no longer crashes when a model's tokenizer files are unusable. The model fails to load and says so.
+- With sounds on, a recording with no speech plays the end sound, not the cancel sound.
 - Pressing Paste last twice quickly types the text twice, one after the other, instead of mixing the two.
 - Paste last stops when you press and hold a dictation shortcut made of several keys, such as ⌃⌥Space, whether it is typing or waiting to type, so its text never arrives under those keys.
 - After you cancel a dictation, River finishes the transcription it was running before it transcribes the recordings it kept, instead of running both at once.
