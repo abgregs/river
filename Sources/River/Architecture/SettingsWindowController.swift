@@ -55,6 +55,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         )
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
+        // River draws the three window buttons itself (`WindowButtons`), so macOS's are hidden.
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(button)?.isHidden = true
+        }
         window.backgroundColor = Palette.windowTint
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false

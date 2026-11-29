@@ -380,11 +380,26 @@ enum Constants {
 
     // The Settings window (planning 0036; settings panel study, rounds 11 to 14): a fixed size
     // that grows for the Model section's table only, a rail of sections on the left. The
-    // content starts below the window's 28 pt title-bar band.
+    // content starts below the band that holds the window buttons.
     static let settingsWindowSize = CGSize(width: 600, height: 380)
     static let settingsModelWindowSize = CGSize(width: 820, height: 540)
     static let settingsRailWidth: Double = 176
-    static let settingsTitleBarHeight: Double = 28
+    // The band's height puts the left column's first label 26.5 pt below the window buttons,
+    // the gap a Finder window leaves before its sidebar's first heading (measured from the
+    // maintainer's screenshot, 2026-11-29; at 36 pt the gap was 21 pt).
+    static let settingsTitleBarHeight: Double = 41.5
+    // The rail's ground: the text color at this strength over the window's tint, so the list
+    // of sections reads apart from the section shown (maintainer, 2026-11-28).
+    static let settingsRailTintOpacity: Double = 0.045
+    // The window buttons, which River draws (maintainer, 2026-11-28): 12 pt circles 8 pt
+    // apart, as macOS draws its own, set in from the window's corner by `windowButtonInset`:
+    // 20 pt from the top and the left, where a macOS window with a toolbar, such as a Finder
+    // window, puts its circles (measured on macOS 15.7, 2026-11-29; a plain title bar puts
+    // them 8 pt in). Minimise and zoom show at the dimmed strength.
+    static let windowButtonDiameter: Double = 12
+    static let windowButtonSpacing: Double = 8
+    static let windowButtonInset: Double = 20
+    static let windowButtonDimmedOpacity: Double = 0.16
 
     // The shortcut recorder (planning 0036; shortcut recorder study, rounds 4 to 8). While it
     // listens, the dot's halo widens to 2.75× and fades from 55 % over the first 70 % of each

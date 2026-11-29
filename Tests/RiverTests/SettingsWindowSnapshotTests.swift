@@ -182,7 +182,9 @@ struct SettingsWindowSnapshotTests {
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: appearance.appearance)
-        let host = NSHostingView(rootView: SettingsWindowView(model: model))
+        // An offscreen window is never the key window; drawn as one, so the close button shows
+        // its color.
+        let host = NSHostingView(rootView: SettingsWindowView(model: model).environment(\.controlActiveState, .key))
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
         host.layoutSubtreeIfNeeded()
