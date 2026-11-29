@@ -553,6 +553,12 @@ enum Constants {
     // The engine keeps a drop while its ripple or its window may still show, so a window never
     // snaps shut instead of fading.
     static let kawaGlassDropSeconds: Double = max(kawaGlassRippleSeconds, kawaGlassWindowHoldSeconds + kawaGlassWindowFadeSeconds)
+    // How a ring train changes as it travels (water study, 2026-11-28): how much wider it grows
+    // each second, how much shorter its leading ripples are than its trailing ones, and the
+    // radius, in points, over which a ring loses strength as its circle widens.
+    static let kawaGlassRingSpread: Double = 0.22
+    static let kawaGlassRingChirp: Double = 0.16
+    static let kawaGlassRingFalloffRadius: Double = 5
     // The shader: how far a ripple bends the strokes and how bright its light (the study's
     // sliders, 0…1); the frost's strength, its blur radius in points and its veil, each scaled
     // by the frost's strength; the grain in the veil; and how strong the ink is under the frost
@@ -569,19 +575,26 @@ enum Constants {
     static let kawaGlassGrain: Double = 0.24
     static let kawaGlassFrostedInk: Double = 0.45
     static let kawaGlassClearInk: Double = 0.9
-    // How strongly a ripple's light and its shade on the far side show, per appearance
-    // (`Palette.HUD` holds their colors). Light's are set so its ripples measure as strong as
-    // Dark's: the shader mixes in linear light, where a fraction of charcoal over the light tint
-    // shows about half as strongly as the same fraction of ink over the dark one (2026-11-04).
-    static let kawaGlassDarkHighlightAmount: Double = 0.55
+    // A ripple's light changes what lies under the water (water study, maintainer, 2026-11-28):
+    // its lit side lifts that color toward white by up to this much and its far side multiplies
+    // it darker by up to this much, per appearance. On the dark tint the lift shows and on the
+    // light tint the shade does, so the two appearances mirror with no colors chosen for it.
+    static let kawaGlassDarkLitAmount: Double = 0.55
     static let kawaGlassDarkShadeAmount: Double = 0.5
-    static let kawaGlassLightHighlightAmount: Double = 0.95
-    static let kawaGlassLightShadeAmount: Double = 0.15
-    // How much charcoal Light's ripple light holds, mixed over the light tint, and how far its
-    // far side is blended toward white: full charcoal and a 40 % blend read too dark and too
-    // strong on device (maintainer, 2026-11-04).
-    static let kawaGlassLightHighlightInk: Double = 0.65
-    static let kawaGlassLightShadeWhite: Double = 0.2
+    static let kawaGlassLightLitAmount: Double = 0.6
+    static let kawaGlassLightShadeAmount: Double = 0.55
+    // Under a crest the surface gathers light into a line and under a trough it spreads it:
+    // how much curvature counts, and how far each shows, per appearance.
+    static let kawaGlassGather: Double = 0.45
+    static let kawaGlassDarkGatherLitAmount: Double = 0.16
+    static let kawaGlassDarkGatherShadeAmount: Double = 0.32
+    static let kawaGlassLightGatherLitAmount: Double = 0.3
+    static let kawaGlassLightGatherShadeAmount: Double = 0.2
+    // The lit band rounds off toward full strength at this rate, and a glint this strong and
+    // this tight rides each crest inside it.
+    static let kawaGlassShoulder: Double = 1.6
+    static let kawaGlassGlint: Double = 1
+    static let kawaGlassGlintTightness: Double = 70
     // The frost forms evenly and the ink rises under it over these, together.
     static let kawaGlassFormSeconds: Double = 0.6
     static let kawaGlassInkSeconds: Double = 0.6

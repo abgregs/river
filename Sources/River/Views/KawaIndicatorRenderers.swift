@@ -78,10 +78,14 @@ enum GlassRenderer {
             ("size", .float(C.kawaGlassRippleSize)), ("speed", .float(C.kawaGlassRippleSpeed)),
             ("wavelength", .float(C.kawaGlassWavelength)), ("life", .float(C.kawaGlassRippleSeconds)),
             ("hold", .float(C.kawaGlassWindowHoldSeconds)), ("fade", .float(C.kawaGlassWindowFadeSeconds)),
+            ("spread", .float(C.kawaGlassRingSpread)), ("chirp", .float(C.kawaGlassRingChirp)),
+            ("falloff", .float(C.kawaGlassRingFalloffRadius)),
+            ("shoulder", .float(C.kawaGlassShoulder)), ("glint", .float(C.kawaGlassGlint)),
+            ("glintTightness", .float(C.kawaGlassGlintTightness)), ("gather", .float(C.kawaGlassGather)),
             ("flat", .float(reduceMotion ? 1 : 0)), ("clearing", .float(engine.clearing)),
-            ("veil", .color(colors.glassVeil)),
-            ("highlight", .color(colors.glassHighlight)), ("highlightAmount", .float(colors.glassHighlightAmount)),
-            ("shade", .color(colors.glassShade)), ("shadeAmount", .float(colors.glassShadeAmount)),
+            ("veil", .color(colors.glassVeil)), ("under", .color(colors.tint)),
+            ("litAmount", .float(colors.glassLitAmount)), ("shadeAmount", .float(colors.glassShadeAmount)),
+            ("gatherLitAmount", .float(colors.glassGatherLitAmount)), ("gatherShadeAmount", .float(colors.glassGatherShadeAmount)),
             ("drops", .floats(packed(engine.drops))),
         ]
     }

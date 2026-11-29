@@ -80,20 +80,20 @@ enum Palette {
             let stops: [(opacity: Double, location: Double)]
             let farShadeOpacity: Double?
         }
-        // Glass (docs/design/kawa-identity.md): the frost's veil, the light a ripple catches and
-        // the shade on its far side, with how strongly each of the last two shows.
+        // Glass (docs/design/kawa-identity.md): the frost's veil, and how far a ripple's light
+        // lifts and its shade darkens what lies under the water, on its slopes and where the
+        // surface gathers or spreads the light.
         let glassVeil: NSColor
-        let glassHighlight: NSColor
-        let glassHighlightAmount: Double
-        let glassShade: NSColor
+        let glassLitAmount: Double
         let glassShadeAmount: Double
+        let glassGatherLitAmount: Double
+        let glassGatherShadeAmount: Double
 
         // Glass mirrors between the appearances. The veil is the tint moved toward the text
         // color, by one fraction in both, so the frost shows as it forms over either tint: the
-        // near-white light veil never showed (2026-11-04). A ripple's lit side moves toward the
-        // text color and its far side to the tint pushed away from it, so light's ripples show
-        // as Dark's do, in charcoal: a white light on the near-white tint barely showed. Both of
-        // light's sides are lifted toward the tint, which read too dark at full strength.
+        // near-white light veil never showed (2026-11-04). A ripple's light has no colors of its
+        // own (water study, 2026-11-28): it lifts and darkens what is under it, so on the dark
+        // tint the lit side shows and on the light tint the shaded side does.
         private static let veilFraction = 0.16
 
         static let dark = HUD(
@@ -104,9 +104,9 @@ enum Palette {
             outerLineOpacity: Constants.hudDarkOuterLineOpacity, innerLineOpacity: Constants.hudDarkInnerLineOpacity,
             windowShadowOpacities: Constants.hudDarkWindowShadowOpacities,
             glassVeil: mix(ink, veilFraction, over: deepCharcoal),
-            glassHighlight: ink, glassHighlightAmount: Constants.kawaGlassDarkHighlightAmount,
-            glassShade: deepCharcoal.blended(withFraction: 0.4, of: .black) ?? deepCharcoal,
-            glassShadeAmount: Constants.kawaGlassDarkShadeAmount)
+            glassLitAmount: Constants.kawaGlassDarkLitAmount, glassShadeAmount: Constants.kawaGlassDarkShadeAmount,
+            glassGatherLitAmount: Constants.kawaGlassDarkGatherLitAmount,
+            glassGatherShadeAmount: Constants.kawaGlassDarkGatherShadeAmount)
         static let light = HUD(
             tint: mist, text: charcoal,
             // An opacity the multiplier lifts past 1 holds at 1, as CSS clamps it.
@@ -117,10 +117,9 @@ enum Palette {
             outerLineOpacity: Constants.hudLightOuterLineOpacity, innerLineOpacity: 0,
             windowShadowOpacities: Constants.hudLightWindowShadowOpacities,
             glassVeil: mix(charcoal, veilFraction, over: mist),
-            glassHighlight: mix(charcoal, Constants.kawaGlassLightHighlightInk, over: mist),
-            glassHighlightAmount: Constants.kawaGlassLightHighlightAmount,
-            glassShade: mist.blended(withFraction: Constants.kawaGlassLightShadeWhite, of: .white) ?? mist,
-            glassShadeAmount: Constants.kawaGlassLightShadeAmount)
+            glassLitAmount: Constants.kawaGlassLightLitAmount, glassShadeAmount: Constants.kawaGlassLightShadeAmount,
+            glassGatherLitAmount: Constants.kawaGlassLightGatherLitAmount,
+            glassGatherShadeAmount: Constants.kawaGlassLightGatherShadeAmount)
 
         static func `for`(_ scheme: ColorScheme) -> HUD { scheme == .dark ? dark : light }
     }
