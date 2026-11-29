@@ -6,8 +6,10 @@
 // The layer is the strokes at full strength, drawn by `GlassRenderer` at the muted strokes'
 // presence. One height field per pixel, from the drops: the layer is sampled through its slope
 // (refraction), blurred by the frost the drops' windows have not cleared, set to its ink
-// strength, veiled with a fine grain, and lit by the same slope. The veil and the light are
-// overlays on the layer, so the panel's own surface shows through between the strokes.
+// strength, veiled with a fine grain, and lit by the same field. The veil is an overlay on the
+// layer, so the panel's own surface shows through between the strokes. The light changes what
+// lies under the water there, the stroke or the surface, instead of painting one color over
+// both (water study, 2026-11-28).
 //
 // Built by the Makefile (`xcrun metal`, `xcrun metallib`) into KawaGlass.metallib in the
 // bundle's Resources; SwiftPM excludes this file.
@@ -20,9 +22,11 @@ using namespace metal;
 constant int STRIDE = 5;
 
 // A ripple's tuning, from `GlassRenderer.arguments`: its size, its front's speed, its rings'
-// wavelength and how long it lasts.
+// wavelength and how long it lasts; then how its ring train changes as it travels: how fast it
+// spreads, how much shorter its leading ripples are than its trailing ones, and the radius, in
+// points, over which a ring loses strength as its circle widens.
 struct Ripple {
-    float size, speed, wavelength, life;
+    float size, speed, wavelength, life, spread, chirp, falloff;
 };
 
 // GLSL's smoothstep with the edges reversed, which the study relies on and Metal leaves undefined.
@@ -31,12 +35,16 @@ static float ramp(float edge0, float edge1, float x) {
     return t * t * (3.0 - 2.0 * t);
 }
 
-// One drop's ring at p: a wave leaving the drop, as strong as the drop's tier.
+// One drop's ring at p: a wave leaving the drop, as strong as the drop's tier. The ring train
+// spreads with age, short ripples run ahead of long ones, as small ripples do, and a ring
+// weakens as its circle widens, since the same energy goes round a longer line.
 static float wave(float2 p, float3 d, float strength, float time, Ripple rp) {
     float age = time - d.z;
     if (age < 0.0 || age > rp.life) return 0.0;
-    float r = length(p - d.xy), front = rp.speed * sqrt(rp.size) * age, w = (1.5 + 2.6 * strength) * rp.size, u = r - front;
-    return strength * exp(-age / (0.55 * sqrt(rp.size))) * sin(6.2831853 * u / (rp.wavelength * rp.size)) * exp(-(u * u) / (w * w));
+    float r = length(p - d.xy), front = rp.speed * sqrt(rp.size) * age, u = r - front;
+    float w = (1.5 + 2.6 * strength) * rp.size * (1.0 + rp.spread * age);
+    float phase = 6.2831853 * u / (rp.wavelength * rp.size) * (1.0 + rp.chirp * clamp(u / w, -1.5, 1.5));
+    return strength * sqrt(rp.falloff / (rp.falloff + r)) * exp(-age / (0.55 * sqrt(rp.size))) * sin(phase) * exp(-(u * u) / (w * w));
 }
 
 // How much one drop has cleared the frost at p. A window opens behind the ring's front out to
@@ -63,32 +71,44 @@ static float grain(float2 p) {
     return fract(sin(dot(q, float2(12.9898, 78.233))) * 43758.5453);
 }
 
+// A lit band or a shade, 0 to 1, from how far a slope faces the light or away from it. It
+// rounds off toward full strength; clipped flat, a strong ring showed a hard-edged stripe.
+static float band(float x, float shoulder) {
+    return 1.0 - exp(-max(x, 0.0) * shoulder);
+}
+
 // Positions are in the panel's points. The parameters after the layer are `GlassRenderer.arguments`,
 // name for name and in its order; a test holds the two together. `light` points toward the light
 // the panel's surface shares. `drops` holds x, y, time, ring strength and window radius per drop.
 // `flat` is 1 under Reduce Motion: no ripples, and `clearing`, the level held from release, alone
-// clears the frost.
+// clears the frost. `under` is the panel's tint, which shows between the strokes.
 [[ stitchable ]] half4 kawaGlass(float2 position, SwiftUI::Layer layer,
                                  float time, float clearTime, float form, float inkUp,
                                  float frost, float blur, float veilAmount, float grainAmount,
                                  float muted, float inkFrost, float inkClear,
                                  float refract, float spec, float2 light,
                                  float size, float speed, float wavelength, float life, float hold, float fade,
+                                 float spread, float chirp, float falloff,
+                                 float shoulder, float glint, float glintTightness, float gather,
                                  float flat, float clearing,
-                                 half4 veil, half4 highlight, float highlightAmount, half4 shade, float shadeAmount,
+                                 half4 veil, half4 under,
+                                 float litAmount, float shadeAmount, float gatherLitAmount, float gatherShadeAmount,
                                  device const float *drops, int count) {
     float2 p = position;
-    Ripple rp = { size, speed, wavelength, life };
+    Ripple rp = { size, speed, wavelength, life, spread, chirp, falloff };
     // Windows overlap as a union, not a sum: two drops never clear more than one.
     float clear = 0.0;
     for (int i = 0; i + STRIDE <= count; i += STRIDE) {
         clear = max(clear, cleared(p, float3(drops[i], drops[i + 1], drops[i + 2]), drops[i + 4], clearTime, rp, hold, fade));
     }
+    // The surface here: its slope, which bends and lights, and its curvature, which gathers
+    // light on what lies under it or spreads it.
     const float e = 0.08;
-    float2 g = float2(height(p + float2(e, 0.0), drops, count, time, rp) - height(p - float2(e, 0.0), drops, count, time, rp),
-                      height(p + float2(0.0, e), drops, count, time, rp) - height(p - float2(0.0, e), drops, count, time, rp))
-               / (2.0 * e);
-    g *= (1.0 - flat);
+    float hc = height(p, drops, count, time, rp);
+    float hx1 = height(p + float2(e, 0.0), drops, count, time, rp), hx0 = height(p - float2(e, 0.0), drops, count, time, rp);
+    float hy1 = height(p + float2(0.0, e), drops, count, time, rp), hy0 = height(p - float2(0.0, e), drops, count, time, rp);
+    float2 g = float2(hx1 - hx0, hy1 - hy0) / (2.0 * e) * (1.0 - flat);
+    float curve = (hx1 + hx0 + hy1 + hy0 - 4.0 * hc) / (e * e) * (1.0 - flat);
     clear = mix(clear, clearing * 1.4, flat);
     float2 at = p - g * refract;
 
@@ -113,14 +133,26 @@ static float grain(float2 p) {
     float veiled = veilAmount * fro, veiledFormed = veilAmount * frost * (1.0 - open);
     col *= half((muted + (target * (1.0 - veiledFormed) - muted) * inkUp) / (1.0 - veiled));
 
-    // Overlays, premultiplied: the grained veil, then the light catching each ripple's slope,
-    // and the shade on the far side.
+    // The grained veil, an overlay, premultiplied.
     half v = half(veilAmount * fro * (1.0 + grainAmount * (grain(p) - 0.5) * 2.0));
     col = col * (1.0h - v) + half4(veil.rgb, 1.0h) * v;
+
+    // The light. A slope facing it is lit and one facing away is shaded; inside the lit band a
+    // narrow glint rides the crest, where the slope would mirror the light to the eye, less the
+    // flat surface's share of it; and under a crest the surface gathers light into a line,
+    // while under a trough it spreads it.
     float lit = dot(g, light);
-    half s = half(clamp(lit * spec, 0.0, 1.0) * form * highlightAmount);
-    col = col * (1.0h - s) + half4(highlight.rgb, 1.0h) * s;
-    half d = half(clamp(-lit * spec * 0.6, 0.0, 1.0) * form * shadeAmount);
-    col = col * (1.0h - d) + half4(shade.rgb, 1.0h) * d;
-    return col;
+    float3 n = normalize(float3(g * 0.8, 1.0)), mirror = normalize(normalize(float3(light, 1.1)) + float3(0.0, 0.0, 1.0));
+    float crest = max(pow(max(dot(n, mirror), 0.0), glintTightness) - pow(mirror.z, glintTightness), 0.0);
+    float s = clamp(band(lit * spec, shoulder) * 0.5 + glint * crest, 0.0, 1.0);
+    float d = band(-lit * spec * 0.6, shoulder), c = -curve * gather;
+    float up = clamp(s * litAmount + clamp(c, 0.0, 1.0) * gatherLitAmount, 0.0, 1.0) * form;
+    float down = clamp(d * shadeAmount + clamp(-c, 0.0, 1.0) * gatherShadeAmount, 0.0, 1.0) * form;
+    // It changes what lies under the water here: the lit side lifts that color toward white
+    // and the far side multiplies it darker, in display light, where the amounts were judged.
+    // A ring then carries on across a stroke, and the surface keeps its own hue.
+    float3 seen = pow(max(float3(col.rgb) + float3(under.rgb) * (1.0 - float(col.a)), 0.0), float3(1.0 / 2.2));
+    seen = pow((seen + (1.0 - seen) * up) * (1.0 - down), float3(2.2));
+    half a = half(smoothstep(0.0, 0.03, max(up, down)));
+    return col * (1.0h - a) + half4(half3(seen), 1.0h) * a;
 }

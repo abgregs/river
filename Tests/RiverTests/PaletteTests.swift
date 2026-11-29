@@ -49,7 +49,7 @@ struct PaletteTests {
     // moved toward the text color: the light near-white of 2026-11-04 sat past the tint and never
     // showed as the frost formed. A ripple's lit side is the text color and its far side the tint
     // pushed away from it: light's white light barely showed on the near-white tint.
-    @Test("Glass's veil and ripple colors mirror between the appearances")
+    @Test("Glass's veil mirrors between the appearances, and a ripple's light stays within its range")
     func glassMirrorsAcrossAppearances() {
         // How far `color` sits from the tint toward `pole`, per channel.
         func fraction(_ color: NSColor, of colors: Palette.HUD, toward pole: NSColor) -> [Double] {
@@ -60,12 +60,15 @@ struct PaletteTests {
         for value in veil + fraction(Palette.HUD.light.glassVeil, of: .light, toward: Palette.HUD.light.text) {
             #expect(abs(value - veil[0]) < 0.01)
         }
-        // The far side is a blend (`NSColor.blended`, which does not mix in sRGB), so it is held
-        // to its side of the tint, away from the text color, rather than to one sRGB fraction.
-        for (colors, pole) in [(Palette.HUD.dark, NSColor.black), (.light, .white)] {
-            for value in fraction(colors.glassShade, of: colors, toward: pole) { #expect(value > 0.1 && value < 1) }
-            // Light's is lifted toward the tint (`kawaGlassLightHighlightInk`), but stays nearer the text.
-            for value in fraction(colors.glassHighlight, of: colors, toward: colors.text) { #expect(value > 0.5 && value <= 1.0001) }
+        // A ripple's light has no colors of its own: it lifts and darkens what is under it. Each
+        // amount is a share of the way to white or to black, and the slope's light outweighs the
+        // light the surface gathers, which is the quieter cue.
+        for colors in [Palette.HUD.dark, .light] {
+            for amount in [colors.glassLitAmount, colors.glassShadeAmount, colors.glassGatherLitAmount, colors.glassGatherShadeAmount] {
+                #expect(amount > 0 && amount <= 1)
+            }
+            #expect(colors.glassLitAmount > colors.glassGatherLitAmount)
+            #expect(colors.glassShadeAmount > colors.glassGatherShadeAmount)
         }
     }
 
@@ -98,6 +101,13 @@ struct PaletteTests {
     // One edge with the Settings window (color.md, round 12): the dark indicator's 1 pt rim
     // reached 93 % white and outshone the window beside it. Its rim is now the window's inner
     // line, and may fade below it but never rise above it.
+    // Light's rim was 1 pt against Dark's 0.5 pt, so the light indicator's outline measured half
+    // a point wider and the two no longer looked like one panel (maintainer, 2026-11-28).
+    @Test("the indicator's rim is as wide in Light as in Dark")
+    func rimWidthIsTheSameInBothAppearances() {
+        #expect(Palette.HUD.light.rim.width == Palette.HUD.dark.rim.width)
+    }
+
     @Test("the dark indicator's rim is never brighter or wider than the window's edge")
     func darkRimNeverOutshinesTheWindow() {
         let dark = Palette.HUD.dark
