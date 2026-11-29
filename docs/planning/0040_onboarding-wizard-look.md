@@ -4,10 +4,10 @@
 
 ## The window
 
-Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left, where Settings has its sections, each with a number that becomes a check, and what was chosen under its name; the model's step shows its ring and percentage on every later step. The left column's ground is slightly muted, the text color at 4.5 % over the tint, the same treatment the Settings window's left column takes (`feat/settings-polish`). Steps across the top were shown beside it and not chosen.
+Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left, where Settings has its sections, each with a number that becomes a check, and what was chosen under its name; the model's step shows its ring and percentage on every later step. The left column's ground is slightly muted, the text color at 4.5 % over the tint, the same treatment the Settings window's left column takes (`Constants.settingsRailTintOpacity`). Steps across the top were shown beside it and not chosen.
 
 - **Size:** 900 × 600 pt, fixed, so the model table shows all six models without scrolling and the window never changes shape between steps. Settings is 600 × 380, and 820 × 540 for Model.
-- **Window buttons:** River's own three, as in Settings (`WindowButtons`, `feat/settings-polish`), all dimmed: the window cannot be closed ([0040](0040_onboarding-model-step.md), decision 12).
+- **Window buttons:** River's own three, as in Settings (`WindowButtons`), all dimmed: the window cannot be closed ([0040](0040_onboarding-model-step.md), decision 12). They sit where Settings' do, 20 pt in from the top and the left, and the left column's first line starts 26.5 pt below them, as Settings' first section does (maintainer, 2026-11-29: the two windows share one spacing and layout). Both read `Constants.windowButtonInset` and `Constants.settingsTitleBarHeight`, so they cannot drift apart.
 - **Quit River** is written out at the foot's left. **Why:** with no working close button, the one way out should be visible; the menu bar's Quit stays too.
 - **Level:** an ordinary window, in front when it opens and not floating above other apps. **Why:** granting a permission needs System Settings in front, and a floating window would sit over it.
 - **The foot** holds Back and one primary button: Continue, Reopen River on the permissions step once all three are granted and a relaunch is needed, and Done on the last step.
