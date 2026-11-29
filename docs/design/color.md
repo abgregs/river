@@ -70,7 +70,7 @@ Every floating surface (the mark's panel, the status, the transcript panel) is o
 The indicator's lit glass, in detail:
 
 - **Under the content:** a white sheen from the lit corner (8.5% dark, 50% light), gone halfway across; two shadows falling straight down, as every window's do: a wide soft one and a tight one where the panel meets the desktop.
-- **Over the content,** so neither the frost nor anything else covers the edge: a soft shade inside the far edges, the rim, and the window's outer line. In Light the rim is 1 pt of white brightest at the lit corner that dies away along the edges into a black shade at the far one; Light runs the rim and sheen brighter and the shades lighter, since white only shows on a light tint near full strength. In Dark the rim is the window's 0.5 pt inner line, above.
+- **Over the content,** so neither the frost nor anything else covers the edge: a soft shade inside the far edges, the rim, and the window's outer line. The rim is 0.5 pt wide in both appearances, and Glass is clipped 1 pt inside the edge, so the outline is the same width in Light and in Dark and the water never reaches it (maintainer, 2026-11-28; Light's rim was 1 pt, which made its outline half a point wider than Dark's). In Light the rim is white, brightest at the lit corner that dies away along the edges into a black shade at the far one; Light runs the rim and sheen brighter and the shades lighter, since white only shows on a light tint near full strength. In Dark the rim is the window's 0.5 pt inner line, above.
 
 ## The mark's colors
 

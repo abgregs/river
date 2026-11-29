@@ -98,6 +98,13 @@ struct PaletteTests {
     // One edge with the Settings window (color.md, round 12): the dark indicator's 1 pt rim
     // reached 93 % white and outshone the window beside it. Its rim is now the window's inner
     // line, and may fade below it but never rise above it.
+    // Light's rim was 1 pt against Dark's 0.5 pt, so the light indicator's outline measured half
+    // a point wider and the two no longer looked like one panel (maintainer, 2026-11-28).
+    @Test("the indicator's rim is as wide in Light as in Dark")
+    func rimWidthIsTheSameInBothAppearances() {
+        #expect(Palette.HUD.light.rim.width == Palette.HUD.dark.rim.width)
+    }
+
     @Test("the dark indicator's rim is never brighter or wider than the window's edge")
     func darkRimNeverOutshinesTheWindow() {
         let dark = Palette.HUD.dark

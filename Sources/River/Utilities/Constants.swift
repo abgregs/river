@@ -300,7 +300,7 @@ enum Constants {
     // changes how the mark or the text reads.
     // The lit edge, chosen on the Glass study (docs/design/studies/kawa/kawa-glass-r1.html,
     // maintainer, 2026-11-03): the panel is a thin sheet lit from the upper left, at the angle
-    // Glass lights its ripples from, so the mark and its panel share one light. A 1 pt rim inside
+    // Glass lights its ripples from, so the mark and its panel share one light. A thin rim inside
     // the edge is brightest at that corner and dies away along the edges into a shade at the far
     // corner; a sheen falls across the tint from the same corner; the far edges carry a soft
     // shade inside; a dark outer line holds the edge over light desktops. The edge lies over the
@@ -316,7 +316,9 @@ enum Constants {
     // the shade is at its end. The sheen is gone by `hudSheenReach`.
     static let hudRimStops: [Double] = [0, 0.26, 0.58]
     static let hudSheenReach: Double = 0.52
-    static let hudRimWidth: Double = 1
+    // Glass is clipped this far inside the panel's edge, so the water never reaches the rim or
+    // the outer line: the outline frames it and takes no light from it.
+    static let hudGlassInset: Double = 1
     static let hudOuterLineWidth: Double = 0.5
     // One edge with the Settings window (docs/design/color.md; maintainer, 2026-11-09, settings
     // panel study round 12). Settings is a native window, so macOS draws its edge, and the
@@ -326,6 +328,8 @@ enum Constants {
     // `hudDarkRimOpacities` at the lit and the far corner, so it is never brighter than a
     // window's edge. A 1 pt rim set as shares of the surface reached 93 % white and grew into a
     // heavy line down half a large panel.
+    // The rim is this wide in both appearances (maintainer, 2026-11-28): Light's was 1 pt, so
+    // its outline measured half a point wider than Dark's.
     static let hudInnerLineWidth: Double = 0.5
     static let hudDarkInnerLineOpacity: Double = 0.22
     static let hudDarkRimOpacities: [Double] = [0.22, 0.08]
