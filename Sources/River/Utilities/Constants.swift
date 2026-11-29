@@ -380,7 +380,10 @@ enum Constants {
     static let settingsWindowSize = CGSize(width: 600, height: 380)
     static let settingsModelWindowSize = CGSize(width: 820, height: 540)
     static let settingsRailWidth: Double = 176
-    static let settingsTitleBarHeight: Double = 36
+    // The band's height puts the left column's first label 26.5 pt below the window buttons,
+    // the gap a Finder window leaves before its sidebar's first heading (measured from the
+    // maintainer's screenshot, 2026-11-29; at 36 pt the gap was 21 pt).
+    static let settingsTitleBarHeight: Double = 41.5
     // The rail's ground: the text color at this strength over the window's tint, so the list
     // of sections reads apart from the section shown (maintainer, 2026-11-28).
     static let settingsRailTintOpacity: Double = 0.045
