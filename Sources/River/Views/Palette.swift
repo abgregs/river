@@ -110,7 +110,7 @@ enum Palette {
         static let light = HUD(
             tint: mist, text: charcoal,
             // An opacity the multiplier lifts past 1 holds at 1, as CSS clamps it.
-            rim: Rim(width: Constants.hudRimWidth,
+            rim: Rim(width: Constants.hudInnerLineWidth,
                      stops: zip(Constants.hudLightRimOpacities, Constants.hudRimStops).map { (min(1, $0 * Constants.hudEdgeLight), $1) },
                      farShadeOpacity: min(1, Constants.hudLightFarEdgeShadeOpacity * Constants.hudFarEdgeShade)),
             sheenOpacity: Constants.hudLightSheenOpacity, innerShadeOpacity: Constants.hudLightInnerShadeOpacity,

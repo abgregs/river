@@ -251,7 +251,7 @@ struct KawaMarkFrame: View {
                                  maxSampleOffset: GlassRenderer.maxSampleOffset)
                     // Stops inside the rim, so the frost never covers the panel's edge.
                     .clipShape(RoundedRectangle(cornerRadius: Constants.indicatorPanelCornerRadius, style: .continuous)
-                        .inset(by: Constants.hudRimWidth))
+                        .inset(by: Constants.hudGlassInset))
             } else {
                 Canvas { context, _ in KawaMutedStrokes.draw(in: &context, presence: channels.muted, colors: colors) }
             }
