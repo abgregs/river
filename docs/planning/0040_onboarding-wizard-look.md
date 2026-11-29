@@ -14,6 +14,7 @@ Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left,
 
 ## The steps
 
+- **Permissions fill their ring** (maintainer, 2026-11-28): the step's number sits in a ring that fills a third with each permission granted, as the model's ring fills with its download, with "1 of 3 granted" under its name; at three the ring is full, and the check comes with Continue.
 - **Permissions:** the three rows of Settings' Permissions section, each with its one-line use and Grant. Once granted, a line says River needs to reopen, and the primary button is **Reopen River**, which relaunches River onto this step. **Why:** this replaces "quit and relaunch River" in the instructions, which left the user to do by hand what the app can do.
 - **Model:** Settings' rows without the search, the provider filter, the row menu and the folder line; the provider sits under each name, as it does there when sorted by size. The suggested model carries a small outlined **Suggested** tag beside its provider.
 - **Dictation shortcut:** the current shortcut in its outline and the Record button exactly as Settings' Dictate row draws them, with the same recorder, inside a larger section that says what the key does (maintainer, 2026-11-28: "the current shortcut and recording button UI should match identically or very very close"; the mock drew its own larger keys). Tune it in the build.
