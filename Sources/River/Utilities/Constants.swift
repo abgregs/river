@@ -385,11 +385,13 @@ enum Constants {
     // of sections reads apart from the section shown (maintainer, 2026-11-28).
     static let settingsRailTintOpacity: Double = 0.045
     // The window buttons, which River draws (maintainer, 2026-11-28): 12 pt circles 8 pt
-    // apart, as macOS draws its own, set in from the window's corner by `windowButtonInset`
-    // where macOS sets its own 7 and 8 pt in. Minimise and zoom show at the dimmed strength.
+    // apart, as macOS draws its own, set in from the window's corner by `windowButtonInset`:
+    // 20 pt from the top and the left, where a macOS window with a toolbar, such as a Finder
+    // window, puts its circles (measured on macOS 15.7, 2026-11-29; a plain title bar puts
+    // them 8 pt in). Minimise and zoom show at the dimmed strength.
     static let windowButtonDiameter: Double = 12
     static let windowButtonSpacing: Double = 8
-    static let windowButtonInset: Double = 16
+    static let windowButtonInset: Double = 20
     static let windowButtonDimmedOpacity: Double = 0.16
 
     // The shortcut recorder (planning 0036; shortcut recorder study, rounds 4 to 8). While it
