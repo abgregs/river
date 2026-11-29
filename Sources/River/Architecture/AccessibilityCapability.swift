@@ -33,6 +33,9 @@ final class AccessibilityCapability: Capability {
     let usageSummary = "Types the text at your cursor."
     let setupInstructions: String? =
         "Open System Settings → Privacy & Security → Accessibility, click +, navigate to /Applications/River.app, and toggle it on. Then quit and relaunch River."
+    // As the instructions above ask. Whether a running River could type after a grant made
+    // since its launch is not verified, so the wizard reopens it (planning 0040).
+    let needsRelaunchAfterGrant = true
 
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private let insertLogger = Logger(subsystem: Constants.loggingSubsystem, category: "insert")

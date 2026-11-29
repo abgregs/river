@@ -18,6 +18,8 @@ final class InputMonitoringCapability: Capability {
     let usageSummary = "Notices your dictation shortcut in any app."
     let setupInstructions: String? =
         "Open System Settings → Privacy & Security → Input Monitoring, click +, add /Applications/River.app, and toggle it on. Then click Refresh permission status below — if it still shows Not granted, quit and relaunch River."
+    // The tap is made once, when the session starts: one refused then stays off (`startTap`).
+    let needsRelaunchAfterGrant = true
 
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private let tapLogger = Logger(subsystem: Constants.loggingSubsystem, category: "hotkey")

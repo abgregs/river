@@ -13,15 +13,18 @@ final class FakeCapability: Capability {
     let displayName: String
     let usageSummary = "Fake use."
     let setupInstructions: String?
+    let needsRelaunchAfterGrant: Bool
     private let subject: CurrentValueSubject<CapabilityStatus, Never>
 
     private(set) var requestGrantCount = 0
     private(set) var recheckCount = 0
     private(set) var openSystemSettingsCount = 0
 
-    init(displayName: String = "Fake", setupInstructions: String? = nil, status: CapabilityStatus = .denied) {
+    init(displayName: String = "Fake", setupInstructions: String? = nil, status: CapabilityStatus = .denied,
+         needsRelaunchAfterGrant: Bool = false) {
         self.displayName = displayName
         self.setupInstructions = setupInstructions
+        self.needsRelaunchAfterGrant = needsRelaunchAfterGrant
         self.subject = CurrentValueSubject(status)
     }
 

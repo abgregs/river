@@ -73,6 +73,15 @@ struct OnboardingProgress: Equatable {
         return progress
     }
 
+    /// The progress once `step` is confirmed with Continue. The model's step is never
+    /// recorded, since it follows the model's state, nor the last one, which `finishing` ends.
+    func completing(_ step: OnboardingStep) -> OnboardingProgress {
+        guard step != .model, step != .tryIt else { return self }
+        var progress = self
+        progress.completedSteps.insert(step)
+        return progress
+    }
+
     func finishing() -> OnboardingProgress {
         var progress = self
         progress.isComplete = true

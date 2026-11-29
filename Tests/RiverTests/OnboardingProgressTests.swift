@@ -115,6 +115,18 @@ struct OnboardingProgressTests {
         #expect(done.finishing().isComplete)
     }
 
+    // Without this Continue could mark the model done while it still downloads, or mark a
+    // step the user has not seen.
+    @Test("confirming a step records that step alone, and never the model's or the last")
+    func completingRecordsOneStep() {
+        let confirmed = OnboardingProgress().completing(.permissions)
+        #expect(confirmed.completedSteps == [.permissions])
+        #expect(confirmed.completing(.model).completedSteps == [.permissions])
+        #expect(confirmed.completing(.shortcut).completedSteps == [.permissions, .shortcut])
+        #expect(confirmed.completing(.tryIt) == confirmed)
+        #expect(!confirmed.completing(.tryIt).isComplete)
+    }
+
     // Without this the wizard's keys could drift from what the rules read.
     @MainActor
     @Test("the saved values round-trip through the settings store")

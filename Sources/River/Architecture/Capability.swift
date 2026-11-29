@@ -18,6 +18,9 @@ protocol Capability: AnyObject {
     /// auto-prompt (Microphone). Lives on the capability so `OnboardingView`
     /// stays ignorant of concrete types.
     var setupInstructions: String? { get }
+    /// Whether a grant made while River runs is only used once River reopens. The setup
+    /// wizard's Permissions step offers Reopen River after such a grant (planning 0040).
+    var needsRelaunchAfterGrant: Bool { get }
     var status: AnyPublisher<CapabilityStatus, Never> { get }
     var currentStatus: CapabilityStatus { get }
     func recheck() async
@@ -30,5 +33,6 @@ protocol Capability: AnyObject {
 @MainActor
 extension Capability {
     var setupInstructions: String? { nil }
+    var needsRelaunchAfterGrant: Bool { false }
     func requestGrant() async { openSystemSettings() }
 }
