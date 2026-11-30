@@ -66,13 +66,12 @@ Capabilities are `final` and own real OS calls, so fakes conform to the `Capabil
 @MainActor
 final class FakeCapability: Capability {
     let displayName: String
-    let setupInstructions: String?
+    let usageSummary = "Fake use."
     private let subject: CurrentValueSubject<CapabilityStatus, Never>
     private(set) var requestGrantCount = 0
 
-    init(displayName: String = "Fake", setupInstructions: String? = nil, status: CapabilityStatus = .denied) {
+    init(displayName: String = "Fake", status: CapabilityStatus = .denied) {
         self.displayName = displayName
-        self.setupInstructions = setupInstructions
         self.subject = CurrentValueSubject(status)
     }
 

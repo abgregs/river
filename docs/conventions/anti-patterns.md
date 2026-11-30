@@ -52,7 +52,7 @@ Some entries below are marked **structurally impossible** — the architecture m
 
 ## 6. Onboarding that only fires on hard failure — **structurally impossible**
 
-**The shape that was forbidden:** showing `OnboardingView` only when `HotkeyManager.start()` returns `false`. The result is that an app missing only Accessibility (but with Input Monitoring granted) launches normally, the user tries to dictate, no text appears, and onboarding never opens.
+**The shape that was forbidden:** showing the permissions window only when `HotkeyManager.start()` returns `false`. The result is that an app missing only Accessibility (but with Input Monitoring granted) launches normally, the user tries to dictate, no text appears, and onboarding never opens.
 
 **Why this can't happen in the current design:** the onboarding gate is `[any Capability].allSatisfy { $0.status == .granted }`, not "did the hotkey start succeed." Adding a new permission means adding a new capability, which automatically participates in onboarding. There is no path that launches the app while a required capability is not `.granted` without showing onboarding.
 

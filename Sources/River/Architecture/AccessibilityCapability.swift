@@ -31,8 +31,6 @@ enum AccessibilityCapabilityError: Error, LocalizedError {
 final class AccessibilityCapability: Capability {
     let displayName = "Accessibility"
     let usageSummary = "Types the text at your cursor."
-    let setupInstructions: String? =
-        "Open System Settings → Privacy & Security → Accessibility, click +, navigate to /Applications/River.app, and toggle it on. Then quit and relaunch River."
     // A running River is trusted within seconds of the grant, with no reopen (the permission
     // probe, macOS 27.2.1, planning 0040).
     let needsRelaunchAfterGrant = false

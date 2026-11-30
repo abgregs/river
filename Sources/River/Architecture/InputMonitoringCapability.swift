@@ -16,8 +16,6 @@ enum TapEvent: Equatable, Sendable {
 final class InputMonitoringCapability: Capability {
     let displayName = "Input Monitoring"
     let usageSummary = "Notices your dictation shortcut in any app."
-    let setupInstructions: String? =
-        "Open System Settings → Privacy & Security → Input Monitoring, click +, add /Applications/River.app, and toggle it on. Then click Refresh permission status below — if it still shows Not granted, quit and relaunch River."
     // A tap made in a running River after an Input Monitoring grant hears nothing until River
     // reopens (the permission probe, macOS 27.2.1). Asked for only where Accessibility doesn't
     // already let River receive key presses (planning 0040).
