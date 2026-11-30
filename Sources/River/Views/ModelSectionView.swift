@@ -460,8 +460,9 @@ private struct ModelPhaseStatus: View {
 
 /// A model's load in Settings (planning 0004): the status ring at 12 pt, animated as it is
 /// in the indicator's place and in its label's colour (akane for a failure), and its words; the
-/// percentage counts with the arc. A load that starts again starts the ring again.
-private struct ModelStatusLabel: View {
+/// percentage counts with the arc. A load that starts again starts the ring again. The setup
+/// wizard's Try it step shows its ring while the trial waits for the model.
+struct ModelStatusLabel: View {
     let model: String
     let phase: StatusRing.Phase
     let fraction: Double?

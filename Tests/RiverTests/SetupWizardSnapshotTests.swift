@@ -49,7 +49,10 @@ struct SetupWizardSnapshotTests {
             Shot(name: "shortcut-recording", step: .shortcut, statuses: [.granted, .granted, .granted],
                  modelState: .downloading, fraction: 0.42, recording: true),
             Shot(name: "start-by", step: .startBy, statuses: [.granted, .granted, .granted], modelState: .loading),
-            Shot(name: "try-it", step: .tryIt, statuses: [.granted, .granted, .granted]),
+            Shot(name: "try-it", step: .tryIt, statuses: [.granted, .granted, .granted], modelState: .ready),
+            Shot(name: "try-it-downloading", step: .tryIt, statuses: [.granted, .granted, .granted], modelState: .downloading,
+                 fraction: 0.42),
+            Shot(name: "try-it-failed", step: .tryIt, statuses: [.granted, .granted, .granted], modelState: .failed),
         ]
         for shot in shots {
             for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {

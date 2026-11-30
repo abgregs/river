@@ -88,6 +88,11 @@ final class SetupWizardModel {
         }
     }
 
+    /// Back to the Model step, from Try it while no model is chosen or the chosen one failed.
+    func showModelStep() {
+        show(.model)
+    }
+
     /// Shows the step before. Nothing saved changes: a step confirmed stays confirmed.
     func back() {
         if let previous = step.previous { show(previous) }
@@ -221,7 +226,7 @@ struct SetupWizardView: View {
                 case .model: SetupModelStep(model: model)
                 case .shortcut: SetupShortcutStep(model: model)
                 case .startBy: SetupStartByStep(model: model)
-                case .tryIt: EmptyView()
+                case .tryIt: SetupTryItStep(model: model)
                 }
             }
             .padding(.top, 18)
@@ -241,7 +246,7 @@ struct SetupWizardView: View {
         case .model: "River transcribes on this Mac with the model you pick. You can change it later in Settings."
         case .shortcut: "The key that starts and stops dictation, in any app."
         case .startBy: "How \(shortcut) starts and stops a dictation."
-        case .tryIt: "This step is built in the next part."
+        case .tryIt: "One dictation to see that everything works. You can skip it."
         }
     }
 }
