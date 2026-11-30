@@ -36,6 +36,8 @@ final class SetupWizardModel {
     @ObservationIgnored let modelStore: ModelStore
     /// The Dictation shortcut step's recorder, with the hooks Settings' Dictate row has.
     @ObservationIgnored let dictationRecorder: ShortcutRecorderModel
+    /// How the content appears when the window opens: the opening once, on the first open.
+    @ObservationIgnored let opening: SetupOpening.Kind
     @ObservationIgnored private let actions: Actions
     /// Shows the drag panel for the permission named, or hides it for nil. Set by the window.
     @ObservationIgnored var onPendingGrant: (String?) -> Void = { _ in }
@@ -44,8 +46,9 @@ final class SetupWizardModel {
 
     init(step: OnboardingStep, progress: OnboardingProgress, appState: AppState, capabilities: [any Capability],
          actions: Actions, modelStore: ModelStore = ModelStore(),
-         dictationRecorder: ShortcutRecorderModel? = nil) {
+         dictationRecorder: ShortcutRecorderModel? = nil, opening: SetupOpening.Kind = .none) {
         self.step = step
+        self.opening = opening
         self.progress = progress
         self.appState = appState
         self.capabilities = capabilities
@@ -181,15 +184,40 @@ final class SetupWizardModel {
 struct SetupWizardView: View {
     let model: SetupWizardModel
     @Environment(\.colorScheme) private var colorScheme
+    /// Whether the steps and the step on screen show: at once, or once the opening or the fade
+    /// brings them in.
+    @State private var isRevealed: Bool
+    @State private var isOpeningOver: Bool
+
+    init(model: SetupWizardModel) {
+        self.model = model
+        _isRevealed = State(initialValue: model.opening == .none)
+        _isOpeningOver = State(initialValue: model.opening != .ripple)
+    }
 
     var body: some View {
         let ink = SettingsInk(colorScheme)
-        HStack(spacing: 0) {
-            SetupWizardSteps(model: model)
-                .frame(width: Constants.wizardRailWidth)
-                .background(ink.opacity(Constants.settingsRailTintOpacity))
-                .overlay(alignment: .trailing) { Rectangle().fill(ink.opacity(0.08)).frame(width: 1) }
-            pane
+        ZStack {
+            // Under the content, which fades in over the still field once the mark has gone.
+            if !isOpeningOver {
+                SetupOpeningView(reveal: reveal) {
+                    withAnimation(.easeOut(duration: Constants.wizardOpeningRevealSeconds)) { isOpeningOver = true }
+                }
+                .transition(.opacity)
+            }
+            HStack(spacing: 0) {
+                SetupWizardSteps(model: model)
+                    .frame(width: Constants.wizardRailWidth)
+                    .background(ink.opacity(Constants.settingsRailTintOpacity))
+                    .overlay(alignment: .trailing) { Rectangle().fill(ink.opacity(0.08)).frame(width: 1) }
+                pane
+            }
+            .opacity(isRevealed ? 1 : 0)
+            .allowsHitTesting(isRevealed)
+            .accessibilityHidden(!isRevealed)
+        }
+        .onAppear {
+            if model.opening == .fade { reveal(Constants.wizardResumeFadeSeconds) }
         }
         .font(.system(size: 13))
         .foregroundStyle(ink.color)
@@ -203,6 +231,10 @@ struct SetupWizardView: View {
         // the title bar; the other way round it was laid out below it and lost its bottom.
         .frame(width: Constants.wizardWindowSize.width, height: Constants.wizardWindowSize.height)
         .ignoresSafeArea()
+    }
+
+    private func reveal(_ seconds: Double) {
+        withAnimation(.easeInOut(duration: seconds)) { isRevealed = true }
     }
 
     private var pane: some View {

@@ -1,6 +1,6 @@
 # Planning: The Setup Wizard's Look (0040)
 
-**Status: agreed on the wizard mock and the water study (maintainer, 2026-11-28); not built.** The look of [0040](0040_onboarding-model-step.md)'s wizard. The mock and the study pages stay local; what was decided is here, and the values go into `Constants` with the build.
+**Status: agreed on the wizard mock and the water study (maintainer, 2026-11-28); built in PR 12, with the shortcut and Start by on one step since round 8 (2026-11-30).** The look of [0040](0040_onboarding-model-step.md)'s wizard. The mock and the study pages stay local; what was decided is here, and the values go into `Constants` with the build.
 
 ## The window
 
@@ -30,6 +30,7 @@ Agreed on the wizard mock and the water study (maintainer, 2026-11-28); the mock
 - **The ripple** is the recording indicator's, enlarged about six times, at strength 1.2 with its front at six tenths of the indicator's speed and a decay more than twice as long. **Why 1.2:** at 2.0 the ring deformed the mark; the maintainer asked for it to ripple slightly.
 - **One water for both.** The opening uses the indicator's wave and light (`KawaGlass.metal`, branch `feat/water`): rings that spread and weaken as they travel, a glint on each crest, light gathered under crests, and light that lifts and darkens what is under it. Fading the mark where the ring had passed was tried and dropped: it read as a fault, and nothing was carried anywhere.
 - **Reduce Motion:** no ripple; the mark fades in, holds and fades out, and the step follows. The pace is the calm one, about 5 s from the window opening to the first step; the mark is 150 pt tall; a click or any key ends it early and fades the step in (maintainer, 2026-11-28, taking the recommendations).
+- **As built** (`SetupOpening`, `kawaOpening` in `KawaGlass.metal`): the opening shares the indicator's wave and its light, `shine`, and the light's amounts are the indicator's for the same appearance, since the window's tint is the indicator's (`Palette.windowTint`). The water is flat over the 6 pt where the drop lands: the wave comes to a point there, which at this size showed as a dot of light and shade. The first open is the wizard on Permissions with nothing saved and no permission granted; anything else is a resume and fades in over 0.3 s, so the reopen River does itself after a grant doesn't play it again. With no shader in the bundle the opening takes Reduce Motion's pace.
 
 ## Related
 

@@ -61,6 +61,19 @@ struct OnboardingPresentationTests {
         #expect(env.presenter.settingsShown == 0)
     }
 
+    // Without this the opening would never play, or would play again on a launch that resumes
+    // setup (the look, The opening).
+    @Test("the first launch opens the wizard with the opening; a resume with a plain fade")
+    func launchOpening() throws {
+        let first = Env(permissions: [.denied, .denied, .denied])
+        first.coordinator.presentIfNeeded()
+        #expect(try #require(first.presenter.opened.first).opening == .ripple)
+
+        let resumed = Env(modelState: .ready, completed: [.permissions])
+        resumed.coordinator.presentIfNeeded()
+        #expect(try #require(resumed.presenter.opened.first).opening == .fade)
+    }
+
     // Without this a user who finished setup would get the wizard back, which decision 1 says
     // never happens, or nothing at all for a permission they lost (decision 8).
     @Test("setup done: launch opens Settings only when a permission is missing")

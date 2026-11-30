@@ -154,9 +154,12 @@ final class OnboardingCoordinator {
         actions.reopen = { AppRelaunch.relaunch() }
         actions.quit = { NSApp.terminate(nil) }
         actions.selectModel = reach.selectModel
+        let opening = SetupOpening.kind(step: step, progress: progress,
+                                        anyPermissionGranted: wizardCapabilities.contains { $0.currentStatus == .granted })
         let model = SetupWizardModel(step: step, progress: progress, appState: appState,
                                      capabilities: wizardCapabilities, actions: actions, modelStore: reach.modelStore(),
-                                     dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: reach.shortcutHooks(.dictate)))
+                                     dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: reach.shortcutHooks(.dictate)),
+                                     opening: opening)
         wizard = model
         logger.info("Setup wizard opened on \(step.rawValue, privacy: .public)")
         presenter.openWizard(model)

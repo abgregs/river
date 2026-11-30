@@ -66,6 +66,30 @@ struct SetupWizardSnapshotTests {
         }
     }
 
+    // The opening at the mock's held moments, and Reduce Motion's mark at full strength.
+    @Test("write the opening at its held moments, 2x, on light and dark appearance")
+    func writeOpening() throws {
+        let directory = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["RIVER_SNAPSHOT_DIR"]))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let library = try RiverIndicatorSnapshotTests.compileGlassLibrary(into: directory) else {
+            print("Skipping the opening: the shader did not compile (is Xcode's Metal compiler selected?)")
+            return
+        }
+        let frames: [(name: String, time: Double, pace: SetupOpening.Pace)] =
+            [0.45, 1.0, 1.8, 2.6, 3.4, 4.4].map { ("\($0)", $0, .water) } + [("still-0.8", 0.8, .still)]
+        for frame in frames {
+            for scheme in [ColorScheme.light, .dark] {
+                let renderer = ImageRenderer(content: SetupOpeningFrame(time: frame.time, pace: frame.pace, library: library)
+                    .environment(\.colorScheme, scheme))
+                renderer.scale = 2
+                let image = try #require(renderer.cgImage)
+                let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                try data.write(to: directory.appendingPathComponent(
+                    "wizard-opening-\(frame.name)-\(scheme == .dark ? "dark" : "light").png"))
+            }
+        }
+    }
+
     private func makeModel(_ shot: Shot) -> SetupWizardModel {
         let microphone = MicrophoneCapability()
         microphone.setStatusForTesting(shot.statuses[0])
