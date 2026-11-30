@@ -71,7 +71,7 @@ Fixes 3 and 4 of 0032 (the capture gap and its watchdog) count the gap from the 
   | Screen lock and unlock | `com.apple.screenIsLocked`, `com.apple.screenIsUnlocked` (distributed notifications) |
   | User session inactive and active | `NSWorkspace.sessionDidResignActiveNotification`, `NSWorkspace.sessionDidBecomeActiveNotification` |
 
-- A revoked permission reaches readiness through its capability's `status` publisher; `RiverSession` puts the three statuses through `OnboardingGate.shouldPresent(statuses:)`. That is the only path: `recheck` runs at launch and on the onboarding Refresh, not on a timer.
+- A revoked permission reaches readiness through its capability's `status` publisher; `RiverSession` puts the three statuses through `OnboardingGate.shouldPresent(statuses:)`. That is the only path: `recheck` runs at launch and on the onboarding Refresh, not on a timer. (Since PR 12 there is no Refresh: the setup wizard rechecks each second on Permissions, and Settings when it comes forward, [0040](0040_onboarding-model-step.md).)
 
 ### Settings UI
 

@@ -54,6 +54,8 @@ part of the attack surface; its integrity guarantees are a feature.
   [../requirements/core-feature.md](../requirements/core-feature.md)) — doesn't
   apply to a notarized app, where stable-signature detection is reliable and a
   Skip would only let a user bypass a still-required permission.
+  **Superseded 2026-11-30:** the Skip is removed from every build with the
+  setup wizard ([0040](0040_onboarding-model-step.md), decision 12).
 
 ## Acceptance criteria
 

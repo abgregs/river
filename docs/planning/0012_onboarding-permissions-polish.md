@@ -1,5 +1,7 @@
 # Planning: Onboarding & Permissions UX Polish (roadmap 0012)
 
+**Status (2026-11-30):** superseded in part by the setup wizard ([0040](0040_onboarding-model-step.md)). AC4 is not taken: River calls no request API for Accessibility or Input Monitoring ([0040_onboarding-permissions-step.md](0040_onboarding-permissions-step.md)). AC8's recheck is met: the wizard rechecks each second on Permissions and Settings when it comes forward; the wizard asks for Continue instead of dismissing itself.
+
 Two related rough edges in the first-run permissions flow, surfaced during the pre-v0.1.0 clean-slate validation. **Neither blocks V1** — getting the app working is low-friction and the relaunch path is reliable — but both make the grant experience feel buggier than it is. They share a root theme: **macOS doesn't reflect a just-granted permission to an already-running process, and the app's in-session re-check is best-effort.** Pre-existing (shipped at M7); not introduced by any recent change.
 
 ## 1. A freshly-granted Accessibility permission doesn't reflect until repeated Refresh

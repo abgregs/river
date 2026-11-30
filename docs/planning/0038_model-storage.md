@@ -25,7 +25,7 @@ A model is a 140 MB to 1.6 GB download, and River keeps every model the user has
 
 ## Not in this PR
 
-FluidAudio's models: [0037](0037_fluidaudio-engine.md) decides where they live, and adds them to the folder line and Delete. Deleting models from onboarding (PR 12). Removing a model automatically on switch.
+FluidAudio's models: [0037](0037_fluidaudio-engine.md) decides where they live, and adds them to the folder line and Delete. Deleting models from onboarding (PR 12; not taken there: Delete stays in Settings, [0040](0040_onboarding-model-step.md)). Removing a model automatically on switch.
 
 ## Acceptance criteria
 
