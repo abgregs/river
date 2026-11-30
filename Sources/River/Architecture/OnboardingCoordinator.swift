@@ -22,8 +22,10 @@ final class OnboardingCoordinator {
     private let wizardCapabilities: [any Capability]
     private let showSettings: @MainActor () -> Void
     /// What the wizard's Model step reaches: Settings' own Select, and the models on this Mac.
+    /// The models are asked for when the wizard opens, not at init: `AppDelegate` builds the
+    /// transcription manager, which owns them, from this coordinator's saved progress.
     private let selectModel: @MainActor (String) -> Void
-    private let modelStore: ModelStore?
+    private let modelStore: @MainActor () -> ModelStore
     /// What the Dictation shortcut step's recorder reaches, as Settings' Dictate row does.
     private let dictationShortcutHooks: ShortcutRecorderHooks
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
@@ -44,7 +46,8 @@ final class OnboardingCoordinator {
          isModelDownloaded: @escaping @MainActor (String) -> Bool,
          appState: AppState? = nil, wizardCapabilities: [any Capability]? = nil,
          showSettings: @escaping @MainActor () -> Void = {},
-         selectModel: @escaping @MainActor (String) -> Void = { _ in }, modelStore: ModelStore? = nil,
+         selectModel: @escaping @MainActor (String) -> Void = { _ in },
+         modelStore: @escaping @MainActor () -> ModelStore = { ModelStore() },
          dictationShortcutHooks: ShortcutRecorderHooks = .inert) {
         self.capabilities = capabilities
         self.settings = settings
@@ -159,7 +162,7 @@ final class OnboardingCoordinator {
         actions.quit = { NSApp.terminate(nil) }
         actions.selectModel = selectModel
         let model = SetupWizardModel(step: step, progress: progress, appState: appState,
-                                     capabilities: wizardCapabilities, actions: actions, modelStore: modelStore ?? ModelStore(),
+                                     capabilities: wizardCapabilities, actions: actions, modelStore: modelStore(),
                                      dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: dictationShortcutHooks))
         let controller = SetupWizardWindowController(model: model)
         wizard = controller
