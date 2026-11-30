@@ -121,7 +121,7 @@ struct OnboardingPresentationTests {
     // complete, so the next launch would show the wizard again.
     @Test("Done saves setup complete and closes the wizard")
     func doneFinishes() throws {
-        let env = Env(modelState: .ready, completed: [.permissions, .model, .shortcut, .startBy])
+        let env = Env(modelState: .ready, completed: [.permissions, .model, .shortcut])
         env.coordinator.presentIfNeeded()
         let model = try #require(env.presenter.opened.first)
         #expect(model.step == .tryIt)

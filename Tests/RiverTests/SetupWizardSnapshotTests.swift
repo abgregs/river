@@ -48,7 +48,6 @@ struct SetupWizardSnapshotTests {
                  fraction: 0.42),
             Shot(name: "shortcut-recording", step: .shortcut, statuses: [.granted, .granted, .granted],
                  modelState: .downloading, fraction: 0.42, recording: true),
-            Shot(name: "start-by", step: .startBy, statuses: [.granted, .granted, .granted], modelState: .loading),
             Shot(name: "try-it", step: .tryIt, statuses: [.granted, .granted, .granted], modelState: .ready),
             Shot(name: "try-it-downloading", step: .tryIt, statuses: [.granted, .granted, .granted], modelState: .downloading,
                  fraction: 0.42),

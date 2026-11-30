@@ -90,7 +90,7 @@ struct SetupWizardPresentationTests {
     // Without this the user who went on while the model downloads would lose sight of it,
     // and Done would stay off with nothing saying why (decision 9).
     @Test("the model's ring and words show on its step and every later one until it is ready",
-          arguments: [OnboardingStep.model, .shortcut, .startBy, .tryIt])
+          arguments: [OnboardingStep.model, .shortcut, .tryIt])
     func modelRingFollowsTheUser(current: OnboardingStep) {
         let downloading = Self.step(.model, current: current, facts: Self.facts(model: .downloading, fraction: 0.427))
         #expect(downloading.node == .model(.downloading))
@@ -115,13 +115,12 @@ struct SetupWizardPresentationTests {
     }
 
     // Without this the column would not say which model, shortcut and mode setup ended with.
-    @Test("a done step names what was chosen")
+    @Test("a done step names what was chosen; the shortcut's step names the key and Start by")
     func doneStepsNameTheChoice() {
-        let completed: [OnboardingStep] = [.permissions, .shortcut, .startBy]
+        let completed: [OnboardingStep] = [.permissions, .shortcut]
         let facts = Self.facts(model: .ready)
         #expect(Self.step(.model, current: .tryIt, completed: completed, facts: facts).detail == "Whisper Small")
-        #expect(Self.step(.shortcut, current: .tryIt, completed: completed, facts: facts).detail == "Right ⌥")
-        #expect(Self.step(.startBy, current: .tryIt, completed: completed, facts: facts).detail == "Hold")
+        #expect(Self.step(.shortcut, current: .tryIt, completed: completed, facts: facts).detail == "Right ⌥ · Hold")
         #expect(Self.step(.tryIt, current: .tryIt, completed: completed, facts: facts).node == .current)
     }
 
@@ -129,9 +128,9 @@ struct SetupWizardPresentationTests {
     // to confirm them again.
     @Test("a step confirmed earlier keeps its check while an earlier step is on screen")
     func backKeepsLaterChecks() {
-        let later = Self.step(.startBy, current: .shortcut, completed: [.permissions, .shortcut, .startBy], facts: Self.facts())
+        let later = Self.step(.shortcut, current: .model, completed: [.permissions, .shortcut], facts: Self.facts())
         #expect(later.node == .done)
-        let onScreen = Self.step(.shortcut, current: .shortcut, completed: [.permissions, .shortcut, .startBy], facts: Self.facts())
+        let onScreen = Self.step(.shortcut, current: .shortcut, completed: [.permissions, .shortcut], facts: Self.facts())
         #expect(onScreen.node == .current)
         #expect(onScreen.isCurrent)
     }

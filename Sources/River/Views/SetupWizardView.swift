@@ -180,8 +180,6 @@ final class SetupWizardModel {
 /// window cannot be closed.
 struct SetupWizardView: View {
     let model: SetupWizardModel
-    @AppStorage(Settings.dictationShortcut.name)
-    private var shortcut: Shortcut = Settings.dictationShortcut.defaultValue
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -214,8 +212,7 @@ struct SetupWizardView: View {
                 .font(.system(size: 20, weight: .semibold))
                 .tracking(-0.2)
                 .accessibilityAddTraits(.isHeader)
-            Text(Self.summary(of: model.step, threePermissions: model.permissions.showsAskedIfNeeded,
-                              shortcut: ShortcutText.display(shortcut)))
+            Text(Self.summary(of: model.step, threePermissions: model.permissions.showsAskedIfNeeded))
                 .foregroundStyle(ink.secondary)
                 .frame(maxWidth: 480, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -225,7 +222,6 @@ struct SetupWizardView: View {
                 case .permissions: SetupPermissionsStep(model: model)
                 case .model: SetupModelStep(model: model)
                 case .shortcut: SetupShortcutStep(model: model)
-                case .startBy: SetupStartByStep(model: model)
                 case .tryIt: SetupTryItStep(model: model)
                 }
             }
@@ -238,14 +234,13 @@ struct SetupWizardView: View {
     }
 
     // The line under each step's heading.
-    private static func summary(of step: OnboardingStep, threePermissions: Bool, shortcut: String) -> String {
+    private static func summary(of step: OnboardingStep, threePermissions: Bool) -> String {
         switch step {
         case .permissions where threePermissions:
             "On this Mac River needs three permissions: to hear you, to type at your cursor, and to notice your shortcut."
         case .permissions: "River needs two permissions: one to hear you, and one to type at your cursor and notice your shortcut."
         case .model: "River transcribes on this Mac with the model you pick. You can change it later in Settings."
-        case .shortcut: "The key that starts and stops dictation, in any app."
-        case .startBy: "How \(shortcut) starts and stops a dictation."
+        case .shortcut: "The key that starts and stops dictation in any app, and how you use it."
         case .tryIt: "One dictation to see that everything works. You can skip it."
         }
     }

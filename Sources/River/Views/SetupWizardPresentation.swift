@@ -92,7 +92,6 @@ extension OnboardingStep {
         case .permissions: "Permissions"
         case .model: "Model"
         case .shortcut: "Dictation shortcut"
-        case .startBy: "Start by"
         case .tryIt: "Try it"
         }
     }
@@ -190,7 +189,7 @@ enum SetupWizardPresentation {
             case .ready: return isCurrent ? .current : .done
             case .notChosen: return isCurrent ? .current : .upcoming
             }
-        case .shortcut, .startBy:
+        case .shortcut:
             if isCurrent { return .current }
             return progress.completedSteps.contains(step) ? .done : .upcoming
         case .tryIt:
@@ -215,9 +214,7 @@ enum SetupWizardPresentation {
         case (.model, .current), (.model, .done):
             return facts.modelState == .ready ? facts.modelLabel : nil
         case (.shortcut, .done):
-            return facts.shortcut
-        case (.startBy, .done):
-            return facts.mode
+            return "\(facts.shortcut) · \(facts.mode)"
         default:
             return nil
         }
@@ -257,7 +254,7 @@ enum SetupWizardPresentation {
         case .permissions: permissions.needsReopen && permissions.reopenFailed ? (.reopen, true)
             : (.next, permissions.allGranted && !permissions.needsReopen)
         case .model: (.next, modelState != .notChosen)
-        case .shortcut, .startBy: (.next, true)
+        case .shortcut: (.next, true)
         case .tryIt: (.done, modelState == .ready)
         }
         return Footer(primary: primary, isPrimaryEnabled: isEnabled, showsBack: step.previous != nil,

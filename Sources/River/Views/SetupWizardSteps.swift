@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The wizard's left column (planning 0040, The look): 川 and "Set up River", then the five
+/// The wizard's left column (planning 0040, The look): 川 and "Set up River", then the four
 /// steps, each a node and its name, with what was chosen under a done step's name, joined by a
 /// thin line. It shows where setup stands and is not a way to move through it: the footer is.
 struct SetupWizardSteps: View {

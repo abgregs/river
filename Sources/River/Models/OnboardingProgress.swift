@@ -1,9 +1,10 @@
 import Foundation
 
 /// The setup wizard's steps, in order (planning 0040). The raw value is the name
-/// `Settings.onboardingCompletedSteps` saves.
+/// `Settings.onboardingCompletedSteps` saves. The shortcut's step also sets Start by; a
+/// "startBy" saved while that was a step of its own is dropped, as any unknown name is.
 enum OnboardingStep: String, CaseIterable {
-    case permissions, model, shortcut, startBy, tryIt
+    case permissions, model, shortcut, tryIt
 }
 
 /// What the setup wizard has saved, and the rules read from it (planning 0040). Pure, so the
@@ -53,7 +54,7 @@ struct OnboardingProgress: Equatable {
             switch step {
             case .permissions: !(completedSteps.contains(.permissions) && permissionsGranted)
             case .model: modelState == .notChosen || modelState == .failed
-            case .shortcut, .startBy: !completedSteps.contains(step)
+            case .shortcut: !completedSteps.contains(step)
             case .tryIt: true
             }
         }

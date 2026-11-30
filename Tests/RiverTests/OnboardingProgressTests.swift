@@ -5,7 +5,7 @@ import Testing
 @Suite("OnboardingProgress")
 struct OnboardingProgressTests {
     // planning 0040: the setup wizard's rules, pure so they are tested without a window.
-    private static let firstFour = ["permissions", "model", "shortcut", "startBy"]
+    private static let allButLast = ["permissions", "model", "shortcut"]
 
     // Without this a new user would be shown a later step while River still can't hear the key.
     @Test("a new install waits on Permissions, then on the model")
@@ -29,14 +29,14 @@ struct OnboardingProgressTests {
     // Without this a relaunch after a failed download would open past the step that offers Try Again.
     @Test("a failed model brings the user back to its step, whatever was confirmed after it")
     func failedModelHolds() {
-        let progress = OnboardingProgress(completedSteps: Self.firstFour)
+        let progress = OnboardingProgress(completedSteps: Self.allButLast)
         #expect(progress.stepWaitingForUser(permissionsGranted: true, modelState: .failed) == .model)
     }
 
     // Without this a permission revoked mid-setup would leave the wizard on a step River can't act on.
     @Test("a permission lost since it was confirmed puts Permissions back")
     func lostPermissionOutranksSavedStep() {
-        let progress = OnboardingProgress(completedSteps: Self.firstFour)
+        let progress = OnboardingProgress(completedSteps: Self.allButLast)
         #expect(progress.stepWaitingForUser(permissionsGranted: false, modelState: .ready) == .permissions)
         #expect(!progress.allowsDictation(permissionsGranted: false, modelState: .ready))
     }
@@ -44,9 +44,9 @@ struct OnboardingProgressTests {
     // Without this a quit on a later step would reopen the wizard at the start.
     @Test("a relaunch resumes on the first step not yet confirmed")
     func resumesWhereTheUserLeftOff() {
-        let progress = OnboardingProgress(completedSteps: ["permissions", "shortcut"], chosenModel: "openai_whisper-base.en")
-        #expect(progress.stepWaitingForUser(permissionsGranted: true, modelState: .downloading) == .startBy)
-        let last = OnboardingProgress(completedSteps: Self.firstFour)
+        let progress = OnboardingProgress(completedSteps: ["permissions"], chosenModel: "openai_whisper-base.en")
+        #expect(progress.stepWaitingForUser(permissionsGranted: true, modelState: .downloading) == .shortcut)
+        let last = OnboardingProgress(completedSteps: Self.allButLast)
         #expect(last.stepWaitingForUser(permissionsGranted: true, modelState: .downloading) == .tryIt)
     }
 
@@ -55,15 +55,15 @@ struct OnboardingProgressTests {
           arguments: [ModelLoadState.notChosen, .downloading, .loading, .failed])
     func dictationWaitsForSetup(_ state: ModelLoadState) {
         #expect(!OnboardingProgress().allowsDictation(permissionsGranted: true, modelState: .ready))
-        #expect(!OnboardingProgress(completedSteps: ["permissions", "shortcut"])
+        #expect(!OnboardingProgress(completedSteps: ["permissions"])
             .allowsDictation(permissionsGranted: true, modelState: .ready))
-        #expect(!OnboardingProgress(completedSteps: Self.firstFour).allowsDictation(permissionsGranted: true, modelState: state))
+        #expect(!OnboardingProgress(completedSteps: Self.allButLast).allowsDictation(permissionsGranted: true, modelState: state))
     }
 
     // Without this the last step's trial dictation could never run.
     @Test("the last step allows a dictation once the model is ready")
     func lastStepAllowsDictation() {
-        let progress = OnboardingProgress(completedSteps: Self.firstFour)
+        let progress = OnboardingProgress(completedSteps: Self.allButLast)
         #expect(progress.allowsDictation(permissionsGranted: true, modelState: .ready))
     }
 
@@ -104,6 +104,17 @@ struct OnboardingProgressTests {
     func unknownStepIsDropped() {
         let progress = OnboardingProgress(completedSteps: ["permissions", "a-step-from-the-future"])
         #expect(progress.completedSteps == [.permissions])
+    }
+
+    // Without this a user part-way through setup when Start by joined the shortcut's step would
+    // relaunch onto a step that no longer exists, or be asked for the shortcut a second time.
+    @Test("a Start by step saved before it joined the shortcut's step is dropped, and setup resumes")
+    func savedStartByIsDropped() {
+        let both = OnboardingProgress(completedSteps: ["permissions", "shortcut", "startBy"])
+        #expect(both.completedSteps == [.permissions, .shortcut])
+        #expect(both.stepWaitingForUser(permissionsGranted: true, modelState: .ready) == .tryIt)
+        let shortcutOnly = OnboardingProgress(completedSteps: ["permissions", "shortcut"])
+        #expect(shortcutOnly.stepWaitingForUser(permissionsGranted: true, modelState: .ready) == .tryIt)
     }
 
     // Without this onboarding could come back after the user finished it.

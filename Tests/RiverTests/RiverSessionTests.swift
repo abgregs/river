@@ -1167,7 +1167,7 @@ struct RiverSessionTests {
         // into a model still downloading.
         let env = makeSession()
         env.store.setValue(false, for: Settings.onboardingComplete)
-        env.store.setValue(["permissions", "model", "shortcut", "startBy"], for: Settings.onboardingCompletedSteps)
+        env.store.setValue(["permissions", "model", "shortcut"], for: Settings.onboardingCompletedSteps)
         env.transcription.setModelLoadStateForTesting(.downloading)
         try await env.session.start()
 
