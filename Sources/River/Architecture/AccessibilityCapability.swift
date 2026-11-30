@@ -104,17 +104,13 @@ final class AccessibilityCapability: Capability {
         update(Self.map(isTrusted: isTrusted))
     }
 
+    // Grant only opens the list (the default `requestGrant()`), with no call to macOS's own
+    // request: that request shows a dialog River can't close, left behind on the wizard's Space
+    // while the user grants on System Settings' (maintainer's device run, 2026-11-29). The
+    // setup wizard's panel covers both lists: a drag adds River switched on, or turns on the
+    // River already listed (planning 0040, The permissions step).
     func openSystemSettings() {
         SystemSettingsPane.accessibility.open()
-    }
-
-    /// Asks macOS, which lists River switched off in the Accessibility list (and, the first
-    /// time only, shows its own dialog), then opens that list: the user then has only a switch
-    /// to turn on, whether or not River was listed before (planning 0040, The permissions step).
-    func requestGrant() async {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
-        openSystemSettings()
     }
 
     /// Post a synthesized `CGEvent`. This is the **only** `CGEvent.post` call
