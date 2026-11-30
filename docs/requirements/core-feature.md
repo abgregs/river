@@ -13,25 +13,18 @@
 5. **Visible feedback at every state.** The menu bar icon reflects state with River's mark: 川 for Ready (`.idle`), 川 with a red recording dot for Listening (`.recording`), and 川 with the same dot in muted ink for Transcribing (`.processing`) — see [../architecture/app-state-and-menu-bar.md](../architecture/app-state-and-menu-bar.md). Opening the menu shows a matching label ("Ready" / "Recording..." / "Processing..."), and the recording indicator shows the same cycle on screen ([../design/identity-studies.md](../design/identity-studies.md)).
 6. **No data leaves the device.** Audio, transcribed text, and dictionary terms are never sent over a network by the app itself. The app has two network behaviors, and neither carries user data: the model's engine downloads its files from Hugging Face the first time that model is used (a downloaded model then loads from disk with no network), and Sparkle checks for updates, automatically only if the user agrees at first launch, otherwise when they choose "Check for Updates…" ([../architecture/distribution.md](../architecture/distribution.md)). **Why:** this rule once named the model download as the only network behavior; Sparkle ([0009](../planning/0009_sparkle-auto-update.md)) shipped in v0.1.0 as a second, opt-in one. What the rule protects is user data, and both behaviors keep it on the device.
 7. **Settings change without restart.** Changes to the activation key or mode in Settings apply within one second, without quitting the app. See [activation-key-and-mode.md](activation-key-and-mode.md).
-8. **First-launch onboarding guides the user through permissions.** See "First-launch onboarding" below.
+8. **First-launch setup guides the user through permissions and a model.** See "First-launch setup" below.
 
-## First-launch onboarding
+## First-launch setup
 
-On every launch the onboarding gate checks every [Capability](../architecture/capabilities.md). If **any** capability's status is not `.granted`, the onboarding window opens and stays open until the user resolves it (or skips).
+On first launch River opens its setup wizard ([../planning/0040_onboarding-model-step.md](../planning/0040_onboarding-model-step.md)): Permissions, Model, Dictation shortcut (with Start by), and Try it, one optional trial dictation. Each step is saved when the user confirms it with Continue, so a quit resumes on the first step still waiting for them. The window cannot be closed until setup is done; Quit River is written out at its foot.
 
-`OnboardingView` iterates the capability set and renders a row per capability. Each row shows:
+- **Permissions:** Microphone and Accessibility, each with its use, its live status and Grant. Microphone's Grant shows the system's dialog; Accessibility's opens its list in System Settings with a panel beside it: switch River on, or drag River from the panel onto the list. Input Monitoring gets a row only on a Mac where macOS still requires it, and River then reopens itself onto the same step. The step notices each grant by itself, with no Refresh button.
+- **Model:** nothing downloads until the user picks a model; the suggested one is marked. The user goes on while it downloads and gets ready, and Done waits for it.
+- **Until setup lets River dictate,** a press of the shortcut is declined before any audio is recorded, with "Setup isn't finished". On the last step it works once the model is ready, for the trial.
+- **Done** marks setup complete for good: the wizard never comes back. After that, a permission that is lost brings the Settings window forward on Permissions instead. An install that already has its permissions and its model on disk is marked complete without the wizard.
 
-- The capability's `displayName` ("Microphone", "Input Monitoring", "Accessibility").
-- A one-line plain-English description of what it enables ("Detect the activation key", "Record audio for transcription", "Paste transcribed text at your cursor").
-- Current status (`.granted` / `.denied` / `.unknown`).
-- A `Grant` button that calls the capability's appropriate action:
-  - **Microphone**: triggers the system prompt directly.
-  - **Input Monitoring**: calls `openSystemSettings()` (creating the tap also triggers the prompt, but the explicit button is clearer).
-  - **Accessibility**: calls `openSystemSettings()` with **explicit text instructions** rendered alongside: "Click +, navigate to /Applications/River.app, and toggle it on. Then quit and relaunch River."
-
-A `Refresh permission status` button calls `recheck()` on every capability without restarting the app.
-
-A `Skip (I've already granted permissions)` button exists in local/self-signed dev builds, where detection can be unreliable — it is **compiled out of notarized release builds** via the `RIVER_RELEASE` flag (see [../planning/0005_release-pipeline-security.md](../planning/0005_release-pipeline-security.md)), because a notarized app has reliable detection and a Skip would only let a user bypass a still-required permission. **Why it exists at all:** see [../architecture/permissions.md](../architecture/permissions.md). Skip bypasses the onboarding gate but does not silence individual capability checks — if a capability refuses an action at runtime, the failure still surfaces in the UI.
+A Skip button on the Permissions step exists in local/self-signed dev builds, where detection can be unreliable. It is **compiled out of notarized release builds** via the `RIVER_RELEASE` flag (see [../planning/0005_release-pipeline-security.md](../planning/0005_release-pipeline-security.md)), because a notarized app has reliable detection and a Skip would only let a user bypass a still-required permission. **Why it exists at all:** see [../architecture/permissions.md](../architecture/permissions.md). Skip passes that step and no other, and it does not silence individual capability checks: if a capability refuses an action at runtime, the failure still surfaces in the UI.
 
 ## Non-requirements (deliberately out of scope)
 

@@ -1,6 +1,6 @@
 # Planning: Onboarding as a Setup Wizard (0040)
 
-**Status: plan and look agreed with the maintainer 2026-11-28; the build has started with part A (Order); nothing is merged. The permissions step was revised on 2026-11-29 after two on-device probes ([The permissions step](#the-permissions-step)).** PR 12, `feat/onboarding-model-step` ([current-focus.md](current-focus.md), item 12), after PR 11 ([0004](0004_model-loading-indicator.md)) and [0039](0039_pipeline-rule-owners.md)'s A to C. It began as a model step added to the permissions window and is now a wizard with tracked, resumable steps. Decisions marked *maintainer* are theirs, all of 2026-11-28 unless dated; the rest follow from the code and the docs.
+**Status: plan and look agreed with the maintainer 2026-11-28; built as parts A to D (Order) and awaiting the on-device checks; nothing is merged. The permissions step was revised on 2026-11-29 after two on-device probes ([The permissions step](#the-permissions-step)).** PR 12, `feat/onboarding-model-step` ([current-focus.md](current-focus.md), item 12), after PR 11 ([0004](0004_model-loading-indicator.md)) and [0039](0039_pipeline-rule-owners.md)'s A to C. It began as a model step added to the permissions window and is now a wizard with tracked, resumable steps. Decisions marked *maintainer* are theirs, all of 2026-11-28 unless dated; the rest follow from the code and the docs.
 
 ## Why
 

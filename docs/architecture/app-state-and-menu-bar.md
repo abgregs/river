@@ -55,6 +55,7 @@ Mapping (per [../requirements/core-feature.md](../requirements/core-feature.md) 
 | State | Icon | Label |
 |---|---|---|
 | `.idle` | 川 (`MenuBarReady`, template) | Ready |
+| `.idle`, setup not finished | 川 (`MenuBarReady`, template) | Setup isn’t finished, until setup lets River dictate ([0040](../planning/0040_onboarding-model-step.md)) |
 | `.recording` | 川 with the red recording dot (`MenuBarWithDot`, the dot drawn by River) | Recording... |
 | `.processing` | 川 with the dot in muted ink (`MenuBarWithDot`, the dot drawn by River) | Processing..., or the model's words below while a dictation waits for it |
 | `.idle`, model downloading | the status ring's arc, in eighths | Downloading model… 62% |
