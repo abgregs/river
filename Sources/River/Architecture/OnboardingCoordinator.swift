@@ -24,6 +24,8 @@ final class OnboardingCoordinator {
     /// What the wizard's Model step reaches: Settings' own Select, and the models on this Mac.
     private let selectModel: @MainActor (String) -> Void
     private let modelStore: ModelStore?
+    /// What the Dictation shortcut step's recorder reaches, as Settings' Dictate row does.
+    private let dictationShortcutHooks: ShortcutRecorderHooks
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private var wizard: SetupWizardWindowController?
     private var subscriptions = Set<AnyCancellable>()
@@ -42,7 +44,8 @@ final class OnboardingCoordinator {
          isModelDownloaded: @escaping @MainActor (String) -> Bool,
          appState: AppState? = nil, wizardCapabilities: [any Capability]? = nil,
          showSettings: @escaping @MainActor () -> Void = {},
-         selectModel: @escaping @MainActor (String) -> Void = { _ in }, modelStore: ModelStore? = nil) {
+         selectModel: @escaping @MainActor (String) -> Void = { _ in }, modelStore: ModelStore? = nil,
+         dictationShortcutHooks: ShortcutRecorderHooks = .inert) {
         self.capabilities = capabilities
         self.settings = settings
         self.isModelDownloaded = isModelDownloaded
@@ -51,6 +54,7 @@ final class OnboardingCoordinator {
         self.showSettings = showSettings
         self.selectModel = selectModel
         self.modelStore = modelStore
+        self.dictationShortcutHooks = dictationShortcutHooks
     }
 
     /// What the wizard has saved.
@@ -155,7 +159,8 @@ final class OnboardingCoordinator {
         actions.quit = { NSApp.terminate(nil) }
         actions.selectModel = selectModel
         let model = SetupWizardModel(step: step, progress: progress, appState: appState,
-                                     capabilities: wizardCapabilities, actions: actions, modelStore: modelStore ?? ModelStore())
+                                     capabilities: wizardCapabilities, actions: actions, modelStore: modelStore ?? ModelStore(),
+                                     dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: dictationShortcutHooks))
         let controller = SetupWizardWindowController(model: model)
         wizard = controller
         logger.info("Setup wizard opened on \(step.rawValue, privacy: .public)")

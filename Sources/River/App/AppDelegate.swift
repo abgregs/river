@@ -54,7 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             wizardCapabilities: [microphone, accessibility, inputMonitoring],
             showSettings: { [unowned self] in self.settingsWindow.show() },
             selectModel: { [weak self] model in self?.session.selectModel(model) },
-            modelStore: transcription.store
+            modelStore: transcription.store,
+            dictationShortcutHooks: shortcutHooks(for: .dictate)
         )
     }()
 

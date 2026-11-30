@@ -34,6 +34,8 @@ final class SetupWizardModel {
     @ObservationIgnored let capabilities: [any Capability]
     /// The models on this Mac, which the Model step's table reads.
     @ObservationIgnored let modelStore: ModelStore
+    /// The Dictation shortcut step's recorder, with the hooks Settings' Dictate row has.
+    @ObservationIgnored let dictationRecorder: ShortcutRecorderModel
     @ObservationIgnored private let actions: Actions
     /// Shows the drag panel for the permission named, or hides it for nil. Set by the window.
     @ObservationIgnored var onPendingGrant: (String?) -> Void = { _ in }
@@ -41,13 +43,15 @@ final class SetupWizardModel {
     @ObservationIgnored private var reopenTask: Task<Void, Never>?
 
     init(step: OnboardingStep, progress: OnboardingProgress, appState: AppState, capabilities: [any Capability],
-         actions: Actions, modelStore: ModelStore = ModelStore()) {
+         actions: Actions, modelStore: ModelStore = ModelStore(),
+         dictationRecorder: ShortcutRecorderModel? = nil) {
         self.step = step
         self.progress = progress
         self.appState = appState
         self.capabilities = capabilities
         self.actions = actions
         self.modelStore = modelStore
+        self.dictationRecorder = dictationRecorder ?? ShortcutRecorderModel(row: .dictate, hooks: .inert)
         permissions = SetupPermissions(opening: capabilities)
     }
 
@@ -212,7 +216,8 @@ struct SetupWizardView: View {
                 switch model.step {
                 case .permissions: SetupPermissionsStep(model: model)
                 case .model: SetupModelStep(model: model)
-                case .shortcut, .startBy, .tryIt: EmptyView()
+                case .shortcut: SetupShortcutStep(model: model)
+                case .startBy, .tryIt: EmptyView()
                 }
             }
             .padding(.top, 18)
@@ -232,7 +237,8 @@ struct SetupWizardView: View {
             "On this Mac River needs three permissions: to hear you, to type at your cursor, and to notice your shortcut."
         case .permissions: "River needs two permissions: one to hear you, and one to type at your cursor and notice your shortcut."
         case .model: "River transcribes on this Mac with the model you pick. You can change it later in Settings."
-        case .shortcut, .startBy, .tryIt: "This step is built in the next part."
+        case .shortcut: "The key that starts and stops dictation, in any app."
+        case .startBy, .tryIt: "This step is built in the next part."
         }
     }
 }

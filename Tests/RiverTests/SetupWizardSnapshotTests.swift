@@ -21,6 +21,8 @@ struct SetupWizardSnapshotTests {
         /// The suggested model's state, and how far it has downloaded; nil leaves `AppState`'s.
         var modelState: ModelLoadState?
         var fraction: Double?
+        /// The Dictation shortcut step's recorder listening.
+        var recording = false
     }
 
     @Test("write each permissions state and each step, 2x, on light and dark appearance")
@@ -42,7 +44,10 @@ struct SetupWizardSnapshotTests {
             Shot(name: "model-ready", step: .model, statuses: [.granted, .granted, .granted], modelState: .ready),
             Shot(name: "model-failed", step: .model, statuses: [.granted, .granted, .granted], modelState: .failed,
                  fraction: 0.42),
-            Shot(name: "shortcut", step: .shortcut, statuses: [.granted, .granted, .granted]),
+            Shot(name: "shortcut", step: .shortcut, statuses: [.granted, .granted, .granted], modelState: .downloading,
+                 fraction: 0.42),
+            Shot(name: "shortcut-recording", step: .shortcut, statuses: [.granted, .granted, .granted],
+                 modelState: .downloading, fraction: 0.42, recording: true),
             Shot(name: "start-by", step: .startBy, statuses: [.granted, .granted, .granted]),
             Shot(name: "try-it", step: .tryIt, statuses: [.granted, .granted, .granted]),
         ]
@@ -66,7 +71,7 @@ struct SetupWizardSnapshotTests {
         accessibility.setStatusForTesting(shot.statuses[1])
         let inputMonitoring = InputMonitoringCapability()
         inputMonitoring.setStatusForTesting(shot.statuses[2])
-        let progress = OnboardingProgress(completedSteps: shot.step == .permissions ? [] : ["permissions"])
+        let progress = OnboardingProgress(completedSteps: OnboardingStep.allCases.prefix(shot.step.number - 1).map(\.rawValue))
         let appState = AppState()
         if let state = shot.modelState {
             appState.apply(modelSelection: ModelSelection(inUse: Constants.defaultModel, inUseState: state, next: nil))
@@ -87,6 +92,7 @@ struct SetupWizardSnapshotTests {
             model.apply(statuses: then)
         }
         if let pending = shot.pending { model.setPendingGrantForTesting(pending) }
+        if shot.recording { model.dictationRecorder.toggle() }
         return model
     }
 
