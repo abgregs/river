@@ -14,7 +14,8 @@ protocol Capability: AnyObject {
     /// Permissions section (planning 0036).
     var usageSummary: String { get }
     /// Whether a grant made while River runs is only used once River reopens. The setup
-    /// wizard's Permissions step offers Reopen River after such a grant (planning 0040).
+    /// wizard's Permissions step then reopens River by itself, and offers Reopen River only
+    /// when it can't (planning 0040).
     var needsRelaunchAfterGrant: Bool { get }
     var status: AnyPublisher<CapabilityStatus, Never> { get }
     var currentStatus: CapabilityStatus { get }

@@ -186,6 +186,21 @@ struct RealCapabilityContractTests {
         #expect(InputMonitoringCapability().displayName == "Input Monitoring")
     }
 
+    // Consent (planning 0040): on macOS 27 the Accessibility grant is also what lets River hear
+    // the shortcut, and the Microphone grant keeps the microphone ready between dictations, so
+    // each row says so before the user grants it, in the wizard and, for Accessibility, Settings.
+    @MainActor
+    @Test("each permission row names every use the grant brings before it is granted")
+    func usageNamesEveryUse() {
+        let accessibility = AccessibilityCapability()
+        #expect(accessibility.usageSummary.contains("Types the text at your cursor"))
+        #expect(accessibility.usageSummary.contains("hears your dictation shortcut"))
+        let rows = SetupPermissions(opening: [MicrophoneCapability(), accessibility]).permissions
+        #expect(rows[0].usage.contains("stays ready"))
+        #expect(rows[0].usage.contains("Settings can turn this off"))
+        #expect(rows[1].usage == accessibility.usageSummary)
+    }
+
     @MainActor
     @Test("real capabilities never report a status outside the honest enum")
     func statusIsAlwaysAValidCase() async {

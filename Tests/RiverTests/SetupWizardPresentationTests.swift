@@ -144,7 +144,6 @@ struct SetupWizardPresentationTests {
         #expect(footer.primary == .next)
         #expect(!footer.isPrimaryEnabled)
         #expect(!footer.showsBack)
-        #expect(footer.showsSkip)
     }
 
     // Without this River would reopen after every Accessibility grant on macOS 27, where the
@@ -199,7 +198,6 @@ struct SetupWizardPresentationTests {
             #expect(footer.primary == .next)
             #expect(footer.isPrimaryEnabled)
             #expect(footer.showsBack)
-            #expect(!footer.showsSkip)
         }
     }
 

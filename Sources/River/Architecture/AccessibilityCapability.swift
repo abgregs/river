@@ -30,7 +30,9 @@ enum AccessibilityCapabilityError: Error, LocalizedError {
 @MainActor
 final class AccessibilityCapability: Capability {
     let displayName = "Accessibility"
-    let usageSummary = "Types the text at your cursor."
+    // Both uses, in Settings and in setup: on macOS 27 this grant is also what lets River hear
+    // the shortcut, and the user is told so before granting it (planning 0040, consent).
+    let usageSummary = "Types the text at your cursor, and hears your dictation shortcut in any app."
     // A running River is trusted within seconds of the grant, with no reopen (the permission
     // probe, macOS 27.2.1, planning 0040).
     let needsRelaunchAfterGrant = false

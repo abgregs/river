@@ -101,14 +101,6 @@ final class SetupWizardModel {
         if let previous = step.previous { show(previous) }
     }
 
-    /// The dev-build Skip (decision 12): passes Permissions and no other step, for a
-    /// self-signed build that misreads its grants.
-    func skipPermissions() {
-        guard step == .permissions else { return }
-        actions.complete(.permissions)
-        show(.model)
-    }
-
     func quit() {
         actions.quit()
     }
@@ -290,15 +282,6 @@ private struct SetupWizardFooter: View {
         HStack(spacing: 10) {
             Button("Quit River", action: model.quit)
                 .buttonStyle(SetupWizardLinkStyle())
-            // Dev builds only: a self-signed build can read a grant as missing, which would hold
-            // the user on this step for good. A notarized build reads its grants reliably, so
-            // the release pipeline compiles this out (planning 0005).
-            #if !RIVER_RELEASE
-            if footer.showsSkip {
-                Button("Skip (already granted)", action: model.skipPermissions)
-                    .buttonStyle(SetupWizardLinkStyle())
-            }
-            #endif
             Spacer(minLength: 0)
             if footer.showsBack {
                 Button("Back", action: model.back)

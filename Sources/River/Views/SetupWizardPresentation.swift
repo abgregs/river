@@ -69,15 +69,16 @@ struct SetupPermissions: Equatable {
 }
 
 extension SetupPermissions {
-    /// Accessibility's line in the wizard: on macOS 27 it is also what lets River hear the
-    /// shortcut, and the user is told so before granting it. Settings keeps its own line.
-    static let accessibilityUsage = "Types the text at your cursor, and hears your dictation shortcut in any app."
+    /// Microphone's line in the wizard: the grant also keeps the microphone ready between
+    /// dictations (`Settings.keepMicrophoneReady`, on by default), and the user is told so
+    /// before granting it (planning 0040, consent). Settings explains this beside its own switch.
+    static let microphoneUsage = "Hears you while you dictate, and stays ready while River is open so your first word isn’t cut off; nothing is saved until you press the key. Settings can turn this off."
 
     /// The permissions as the wizard opens: what is granted now is what this launch can use.
     @MainActor
     init(opening capabilities: [any Capability]) {
         permissions = capabilities.map {
-            Permission(name: $0.displayName, usage: $0 is AccessibilityCapability ? Self.accessibilityUsage : $0.usageSummary,
+            Permission(name: $0.displayName, usage: $0 is MicrophoneCapability ? Self.microphoneUsage : $0.usageSummary,
                        status: $0.currentStatus, grantedAtOpen: $0.currentStatus == .granted,
                        needsRelaunchAfterGrant: $0.needsRelaunchAfterGrant,
                        askedOnlyIfNeeded: $0 is InputMonitoringCapability,
@@ -241,8 +242,6 @@ enum SetupWizardPresentation {
         let primary: Primary
         let isPrimaryEnabled: Bool
         let showsBack: Bool
-        /// The dev-build Skip, on Permissions while Continue is not offered (decision 12).
-        let showsSkip: Bool
     }
 
     /// The footer with `step` on screen. The primary button is off until the step can complete:
@@ -257,8 +256,7 @@ enum SetupWizardPresentation {
         case .shortcut: (.next, true)
         case .tryIt: (.done, modelState == .ready)
         }
-        return Footer(primary: primary, isPrimaryEnabled: isEnabled, showsBack: step.previous != nil,
-                      showsSkip: step == .permissions && !(primary == .next && isEnabled))
+        return Footer(primary: primary, isPrimaryEnabled: isEnabled, showsBack: step.previous != nil)
     }
 
     /// The line under the Model step's table, for the model in use and its state.
