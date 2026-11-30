@@ -175,6 +175,8 @@ final class SetupWizardModel {
 /// window cannot be closed.
 struct SetupWizardView: View {
     let model: SetupWizardModel
+    @AppStorage(Settings.dictationShortcut.name)
+    private var shortcut: Shortcut = Settings.dictationShortcut.defaultValue
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -207,7 +209,8 @@ struct SetupWizardView: View {
                 .font(.system(size: 20, weight: .semibold))
                 .tracking(-0.2)
                 .accessibilityAddTraits(.isHeader)
-            Text(Self.summary(of: model.step, threePermissions: model.permissions.showsAskedIfNeeded))
+            Text(Self.summary(of: model.step, threePermissions: model.permissions.showsAskedIfNeeded,
+                              shortcut: ShortcutText.display(shortcut)))
                 .foregroundStyle(ink.secondary)
                 .frame(maxWidth: 480, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -217,7 +220,8 @@ struct SetupWizardView: View {
                 case .permissions: SetupPermissionsStep(model: model)
                 case .model: SetupModelStep(model: model)
                 case .shortcut: SetupShortcutStep(model: model)
-                case .startBy, .tryIt: EmptyView()
+                case .startBy: SetupStartByStep(model: model)
+                case .tryIt: EmptyView()
                 }
             }
             .padding(.top, 18)
@@ -228,17 +232,16 @@ struct SetupWizardView: View {
         .padding(.horizontal, 32)
     }
 
-    // The line under each step's heading. Steps 2 to 5 are placeholders until their own
-    // commits (planning 0040, Order, part C); the model can be chosen in Settings meanwhile,
-    // which is the same selection.
-    private static func summary(of step: OnboardingStep, threePermissions: Bool) -> String {
+    // The line under each step's heading.
+    private static func summary(of step: OnboardingStep, threePermissions: Bool, shortcut: String) -> String {
         switch step {
         case .permissions where threePermissions:
             "On this Mac River needs three permissions: to hear you, to type at your cursor, and to notice your shortcut."
         case .permissions: "River needs two permissions: one to hear you, and one to type at your cursor and notice your shortcut."
         case .model: "River transcribes on this Mac with the model you pick. You can change it later in Settings."
         case .shortcut: "The key that starts and stops dictation, in any app."
-        case .startBy, .tryIt: "This step is built in the next part."
+        case .startBy: "How \(shortcut) starts and stops a dictation."
+        case .tryIt: "This step is built in the next part."
         }
     }
 }
