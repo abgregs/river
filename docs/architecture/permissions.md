@@ -9,7 +9,7 @@ This doc covers what each permission means to the user and the rules around requ
 | Permission | Capability | What it enables | How macOS prompts | Failure mode if missing |
 |---|---|---|---|---|
 | **Microphone** | `MicrophoneCapability` | Audio capture (`AudioOutputUnitStart`) | Auto-prompts when `AVCaptureDevice.requestAccess` is called | Capability refuses; cycle aborts with a typed error |
-| **Input Monitoring** | `InputMonitoringCapability` | Creating the `CGEventTap` | Status via `IOHIDCheckAccess` (no prompt); first `CGEvent.tapCreate` may prompt | Capability refuses; activation key does nothing |
+| **Input Monitoring** | `InputMonitoringCapability` | Creating the `CGEventTap` | Status via `IOHIDCheckAccess` (no prompt); a `CGEvent.tapCreate` made before the grant shows macOS's keystroke dialog, so the tap waits for the grant. On macOS 27 an Accessibility grant also grants this (planning 0040) | Capability refuses; activation key does nothing |
 | **Accessibility** | `AccessibilityCapability` | Posting synthetic key events (`CGEvent.post`) | Programmatically requestable *once* via `AXIsProcessTrustedWithOptions`, then user-driven only | Capability refuses; recording works, but `deliver` throws and the cycle ends with a visible error |
 
 ## The Accessibility trap
@@ -22,7 +22,7 @@ Two pitfalls specifically around Accessibility — both of which the architectur
 
 ## How M2 detects status
 
-Status is read with non-prompting APIs and never inferred from a different permission: Microphone via `AVCaptureDevice.authorizationStatus`, Accessibility via `AXIsProcessTrusted()`, Input Monitoring via `IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)` (a true granted/denied/unknown tri-state). Input Monitoring is **not** detected by creating a probe `CGEventTap` — that would breach the [threading invariant](threading-invariant.md). See [capabilities.md](capabilities.md#status-detection) for the full mapping table.
+Status is read with non-prompting APIs and never inferred from a different permission: Microphone via `AVCaptureDevice.authorizationStatus`, Accessibility via `AXIsProcessTrusted()`, Input Monitoring via `IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)` (a true granted/denied/unknown tri-state). Input Monitoring is **not** detected by creating a probe `CGEventTap` — that would breach the [threading invariant](threading-invariant.md). A running River's own `IOHIDCheckAccess` keeps the answer it had at launch, so a status short of granted is read again by a fresh River process (`ListenAccessCheck`), which sees a grant made since; that is macOS's own answer, not one permission read from another. `HotkeyManager` makes the tap once the status is granted, and again on a later grant, so a grant needs no relaunch where a fresh tap can use it. See [capabilities.md](capabilities.md#status-detection) for the full mapping table.
 
 ## Onboarding rules
 

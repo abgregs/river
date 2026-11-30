@@ -18,7 +18,9 @@ final class InputMonitoringCapability: Capability {
     let usageSummary = "Notices your dictation shortcut in any app."
     let setupInstructions: String? =
         "Open System Settings → Privacy & Security → Input Monitoring, click +, add /Applications/River.app, and toggle it on. Then click Refresh permission status below — if it still shows Not granted, quit and relaunch River."
-    // The tap is made once, when the session starts: one refused then stays off (`startTap`).
+    // A tap made in a running River after an Input Monitoring grant hears nothing until River
+    // reopens (the permission probe, macOS 27.2.1). Asked for only where Accessibility doesn't
+    // already let River receive key presses (planning 0040).
     let needsRelaunchAfterGrant = true
 
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
@@ -32,6 +34,10 @@ final class InputMonitoringCapability: Capability {
     // Read-only for testability — so a test can hold the thread and see it end once
     // the capability is freed.
     private(set) var tapThread: Thread?
+    // internal for testability — how many times `startTap` was called, so a test can see
+    // when the hot key manager asks for the tap on a host whose own grant decides whether
+    // `tapCreate` succeeds.
+    private(set) var startTapRequestsForTesting = 0
 
     var status: AnyPublisher<CapabilityStatus, Never> { subject.eraseToAnyPublisher() }
     var currentStatus: CapabilityStatus { subject.value }
@@ -53,8 +59,18 @@ final class InputMonitoringCapability: Capability {
         if let tapRunLoop { CFRunLoopStop(tapRunLoop) }
     }
 
+    /// Reads the status again. A grant made while River runs never reaches this process's own
+    /// `IOHIDCheckAccess`, which keeps the answer it had (the permission probe, macOS 27.2.1,
+    /// planning 0040), so a status short of granted is asked of a fresh process too, and
+    /// macOS's answer there is the status. On macOS 27 that answer turns granted once
+    /// Accessibility is granted, as macOS lets an app with Accessibility receive key presses.
     func recheck() async {
-        update(Self.readStatus())
+        let own = Self.readStatus()
+        guard own != .granted, let fresh = await ListenAccessCheck.inFreshProcess() else {
+            update(own)
+            return
+        }
+        update(fresh)
     }
 
     // internal for testability — drives `status` without the host's TCC read (mirrors
@@ -73,9 +89,10 @@ final class InputMonitoringCapability: Capability {
     /// fails (typically because Input Monitoring isn't granted for the running
     /// process), logs a warning and returns — the capability's own `status`
     /// already reports `.denied`/`.unknown` to onboarding, so re-surfacing the
-    /// failure here would be redundant. The hotkey simply produces no events
-    /// until the user grants Input Monitoring and relaunches.
+    /// failure here would be redundant. `HotkeyManager` calls it once the status is
+    /// granted and again on each later grant, so a refused tap is made again then.
     func startTap() async {
+        startTapRequestsForTesting += 1
         guard tapThread == nil else { return }
         let tapLogger = self.tapLogger
         let context = TapContext(capability: self)
@@ -103,7 +120,7 @@ final class InputMonitoringCapability: Capability {
                     callback: handleTapCallback,
                     userInfo: userInfo
                 ) else {
-                    tapLogger.warning("CGEvent.tapCreate returned nil — hotkey will not fire until Input Monitoring is granted and the app relaunched.")
+                    tapLogger.warning("CGEvent.tapCreate returned nil — hotkey will not fire until macOS lets River receive key presses.")
                     resume(nil)
                     return
                 }
@@ -198,6 +215,85 @@ final class InputMonitoringCapability: Capability {
         if access == kIOHIDAccessTypeGranted { return .granted }
         if access == kIOHIDAccessTypeDenied { return .denied }
         return .unknown
+    }
+}
+
+/// Input Monitoring's status as a fresh River process reads it: the same `IOHIDCheckAccess`
+/// call, in a process that started after the grant (planning 0040, The permissions step).
+/// River runs its own executable with `argument`; `RiverMain` answers on standard output and
+/// exits before any of the app starts.
+enum ListenAccessCheck {
+    static let argument = "--check-listen-access"
+
+    static func isRequested(_ arguments: [String]) -> Bool { arguments.dropFirst().contains(argument) }
+
+    /// The child's side: one word on standard output, then exit.
+    static func answer() -> Never {
+        print(word(for: IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)))
+        exit(0)
+    }
+
+    static func word(for access: IOHIDAccessType) -> String {
+        if access == kIOHIDAccessTypeGranted { return "granted" }
+        if access == kIOHIDAccessTypeDenied { return "denied" }
+        return "unknown"
+    }
+
+    /// The status a child's output names; nil for anything else, so a failed check never
+    /// reads as an answer.
+    static func status(from output: String) -> CapabilityStatus? {
+        switch output.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "granted": .granted
+        case "denied": .denied
+        case "unknown": .unknown
+        default: nil
+        }
+    }
+
+    /// Runs the check in a fresh process and returns what it read, or nil when River isn't an
+    /// app bundle (`swift test`, `swift run`), the process can't start, or it gives no answer
+    /// within two seconds.
+    static func inFreshProcess() async -> CapabilityStatus? {
+        guard Bundle.main.bundleURL.pathExtension == "app", let executable = Bundle.main.executableURL else { return nil }
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = [argument]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        return await withCheckedContinuation { (continuation: CheckedContinuation<CapabilityStatus?, Never>) in
+            let once = ResumeOnce(continuation)
+            process.terminationHandler = { _ in
+                let data = output.fileHandleForReading.readDataToEndOfFile()
+                once.resume(String(data: data, encoding: .utf8).flatMap(status(from:)))
+            }
+            do {
+                try process.run()
+            } catch {
+                once.resume(nil)
+                return
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                if process.isRunning { process.terminate() }
+                once.resume(nil)
+            }
+        }
+    }
+
+    // Resumes the continuation the first time only: the exit and the deadline can both arrive.
+    private final class ResumeOnce: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<CapabilityStatus?, Never>?
+
+        init(_ continuation: CheckedContinuation<CapabilityStatus?, Never>) { self.continuation = continuation }
+
+        func resume(_ value: CapabilityStatus?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: value)
+        }
     }
 }
 

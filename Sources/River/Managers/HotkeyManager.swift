@@ -128,7 +128,25 @@ final class HotkeyManager {
     func start() async {
         bindEventStream()
         registerAll()
-        await inputMonitoring.startTap()
+        await startTapWhenAllowed()
+    }
+
+    // The tap is made once macOS lets River receive key presses, and again whenever that turns
+    // granted while River runs (planning 0040, The permissions step). Made before, it is refused
+    // and macOS shows its keystroke dialog for a permission the setup wizard doesn't ask for;
+    // and on macOS 27 a tap made before an Accessibility grant stays deaf after it, while one
+    // made after the grant hears every app. `startTap` is idempotent, so a repeat is harmless.
+    private func startTapWhenAllowed() async {
+        if inputMonitoring.currentStatus == .granted { await inputMonitoring.startTap() }
+        inputMonitoring.status
+            .removeDuplicates()
+            .dropFirst()
+            .filter { $0 == .granted }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                Task { @MainActor in await self.inputMonitoring.startTap() }
+            }
+            .store(in: &cancellables)
     }
 
     func stop() async {
