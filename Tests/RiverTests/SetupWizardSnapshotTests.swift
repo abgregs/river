@@ -18,6 +18,9 @@ struct SetupWizardSnapshotTests {
         var showsInputMonitoring = false
         /// Statuses applied after the opening ones, as a grant made with the wizard open.
         var then: [CapabilityStatus]?
+        /// The suggested model's state, and how far it has downloaded; nil leaves `AppState`'s.
+        var modelState: ModelLoadState?
+        var fraction: Double?
     }
 
     @Test("write each permissions state and each step, 2x, on light and dark appearance")
@@ -32,7 +35,13 @@ struct SetupWizardSnapshotTests {
             Shot(name: "permissions-input-monitoring-needed", statuses: [.granted, .granted, .denied], showsInputMonitoring: true),
             Shot(name: "permissions-reopening", statuses: [.granted, .granted, .denied], showsInputMonitoring: true,
                  then: [.granted, .granted, .granted]),
-            Shot(name: "model", step: .model, statuses: [.granted, .granted, .granted]),
+            Shot(name: "model-none", step: .model, statuses: [.granted, .granted, .granted], modelState: .notChosen),
+            Shot(name: "model-downloading", step: .model, statuses: [.granted, .granted, .granted], modelState: .downloading,
+                 fraction: 0.42),
+            Shot(name: "model-preparing", step: .model, statuses: [.granted, .granted, .granted], modelState: .loading),
+            Shot(name: "model-ready", step: .model, statuses: [.granted, .granted, .granted], modelState: .ready),
+            Shot(name: "model-failed", step: .model, statuses: [.granted, .granted, .granted], modelState: .failed,
+                 fraction: 0.42),
             Shot(name: "shortcut", step: .shortcut, statuses: [.granted, .granted, .granted]),
             Shot(name: "start-by", step: .startBy, statuses: [.granted, .granted, .granted]),
             Shot(name: "try-it", step: .tryIt, statuses: [.granted, .granted, .granted]),
@@ -58,7 +67,12 @@ struct SetupWizardSnapshotTests {
         let inputMonitoring = InputMonitoringCapability()
         inputMonitoring.setStatusForTesting(shot.statuses[2])
         let progress = OnboardingProgress(completedSteps: shot.step == .permissions ? [] : ["permissions"])
-        let model = SetupWizardModel(step: shot.step, progress: progress, appState: AppState(),
+        let appState = AppState()
+        if let state = shot.modelState {
+            appState.apply(modelSelection: ModelSelection(inUse: Constants.defaultModel, inUseState: state, next: nil))
+            appState.apply(downloadProgress: shot.fraction.map { [Constants.defaultModel: $0] } ?? [:])
+        }
+        let model = SetupWizardModel(step: shot.step, progress: progress, appState: appState,
                                      capabilities: [microphone, accessibility, inputMonitoring], actions: .init())
         if shot.showsInputMonitoring {
             let start = Date()

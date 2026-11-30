@@ -21,6 +21,9 @@ final class OnboardingCoordinator {
     private let appState: AppState
     private let wizardCapabilities: [any Capability]
     private let showSettings: @MainActor () -> Void
+    /// What the wizard's Model step reaches: Settings' own Select, and the models on this Mac.
+    private let selectModel: @MainActor (String) -> Void
+    private let modelStore: ModelStore?
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private var wizard: SetupWizardWindowController?
     private var subscriptions = Set<AnyCancellable>()
@@ -38,13 +41,16 @@ final class OnboardingCoordinator {
     init(capabilities: [any Capability], settings: SettingsStore,
          isModelDownloaded: @escaping @MainActor (String) -> Bool,
          appState: AppState? = nil, wizardCapabilities: [any Capability]? = nil,
-         showSettings: @escaping @MainActor () -> Void = {}) {
+         showSettings: @escaping @MainActor () -> Void = {},
+         selectModel: @escaping @MainActor (String) -> Void = { _ in }, modelStore: ModelStore? = nil) {
         self.capabilities = capabilities
         self.settings = settings
         self.isModelDownloaded = isModelDownloaded
         self.appState = appState ?? AppState()
         self.wizardCapabilities = wizardCapabilities ?? capabilities
         self.showSettings = showSettings
+        self.selectModel = selectModel
+        self.modelStore = modelStore
     }
 
     /// What the wizard has saved.
@@ -147,8 +153,9 @@ final class OnboardingCoordinator {
         actions.finish = { [weak self] in self?.finish() }
         actions.reopen = { AppRelaunch.relaunch() }
         actions.quit = { NSApp.terminate(nil) }
+        actions.selectModel = selectModel
         let model = SetupWizardModel(step: step, progress: progress, appState: appState,
-                                     capabilities: wizardCapabilities, actions: actions)
+                                     capabilities: wizardCapabilities, actions: actions, modelStore: modelStore ?? ModelStore())
         let controller = SetupWizardWindowController(model: model)
         wizard = controller
         logger.info("Setup wizard opened on \(step.rawValue, privacy: .public)")

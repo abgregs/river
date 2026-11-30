@@ -16,6 +16,8 @@ final class SetupWizardModel {
         /// offers the button instead.
         var reopen: () -> Bool = { false }
         var quit: () -> Void = {}
+        /// Chooses a model, as Settings' Select does (`RiverSession.selectModel`).
+        var selectModel: (String) -> Void = { _ in }
     }
 
     private(set) var step: OnboardingStep
@@ -30,6 +32,8 @@ final class SetupWizardModel {
     @ObservationIgnored let appState: AppState
     /// In the wizard's order: Microphone, Accessibility, Input Monitoring.
     @ObservationIgnored let capabilities: [any Capability]
+    /// The models on this Mac, which the Model step's table reads.
+    @ObservationIgnored let modelStore: ModelStore
     @ObservationIgnored private let actions: Actions
     /// Shows the drag panel for the permission named, or hides it for nil. Set by the window.
     @ObservationIgnored var onPendingGrant: (String?) -> Void = { _ in }
@@ -37,12 +41,13 @@ final class SetupWizardModel {
     @ObservationIgnored private var reopenTask: Task<Void, Never>?
 
     init(step: OnboardingStep, progress: OnboardingProgress, appState: AppState, capabilities: [any Capability],
-         actions: Actions) {
+         actions: Actions, modelStore: ModelStore = ModelStore()) {
         self.step = step
         self.progress = progress
         self.appState = appState
         self.capabilities = capabilities
         self.actions = actions
+        self.modelStore = modelStore
         permissions = SetupPermissions(opening: capabilities)
     }
 
@@ -94,6 +99,17 @@ final class SetupWizardModel {
 
     func quit() {
         actions.quit()
+    }
+
+    func selectModel(_ name: String) {
+        actions.selectModel(name)
+    }
+
+    /// The line under the model table: what the chosen model is doing, and what comes next.
+    var modelNote: String {
+        let selection = appState.modelSelection
+        let label = ModelCatalogue.option(named: selection.inUse)?.label ?? selection.inUse
+        return SetupWizardPresentation.modelNote(state: selection.inUseState, label: label)
     }
 
     /// A row's Grant: Microphone's shows the system's dialog; the others open System Settings
@@ -195,7 +211,8 @@ struct SetupWizardView: View {
             Group {
                 switch model.step {
                 case .permissions: SetupPermissionsStep(model: model)
-                case .model, .shortcut, .startBy, .tryIt: EmptyView()
+                case .model: SetupModelStep(model: model)
+                case .shortcut, .startBy, .tryIt: EmptyView()
                 }
             }
             .padding(.top, 18)
@@ -214,7 +231,7 @@ struct SetupWizardView: View {
         case .permissions where threePermissions:
             "On this Mac River needs three permissions: to hear you, to type at your cursor, and to notice your shortcut."
         case .permissions: "River needs two permissions: one to hear you, and one to type at your cursor and notice your shortcut."
-        case .model: "This step is built in the next part. Until then, choose a model in Settings to go on."
+        case .model: "River transcribes on this Mac with the model you pick. You can change it later in Settings."
         case .shortcut, .startBy, .tryIt: "This step is built in the next part."
         }
     }

@@ -52,7 +52,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isModelDownloaded: { [unowned self] in self.transcription.store.isDownloaded($0) },
             appState: appState,
             wizardCapabilities: [microphone, accessibility, inputMonitoring],
-            showSettings: { [unowned self] in self.settingsWindow.show() }
+            showSettings: { [unowned self] in self.settingsWindow.show() },
+            selectModel: { [weak self] model in self?.session.selectModel(model) },
+            modelStore: transcription.store
         )
     }()
 

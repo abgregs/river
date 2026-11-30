@@ -99,6 +99,30 @@ struct SetupWizardModelTests {
         #expect(model.footer.isPrimaryEnabled)
     }
 
+    // Without this a model picked in the wizard would be a second choice that Settings never
+    // shows: Select must be the session's own, as Settings' is (planning 0040, Steps).
+    @Test("Select on the Model step reaches the same select as Settings")
+    func selectReachesTheSession() {
+        var chosen: [String] = []
+        var actions = SetupWizardModel.Actions()
+        actions.selectModel = { chosen.append($0) }
+        let model = SetupWizardModel(step: .model, progress: OnboardingProgress(), appState: AppState(),
+                                     capabilities: [], actions: actions)
+        model.selectModel(Constants.defaultModel)
+        #expect(chosen == [Constants.defaultModel])
+    }
+
+    // Without this the line under the table could call a model ready that is still loading, or
+    // leave a failed one with no way on.
+    @Test("the line under the table follows the model's state", arguments: [
+        (ModelLoadState.notChosen, "Sizes are downloads."), (.downloading, "You can go on while it downloads."),
+        (.loading, "Your Mac is getting Whisper Small ready"), (.ready, "Whisper Small is ready."),
+        (.failed, "Whisper Small couldn’t load. Check your connection and try again, or pick another model."),
+    ])
+    func modelNote(_ state: ModelLoadState, _ start: String) {
+        #expect(SetupWizardPresentation.modelNote(state: state, label: "Whisper Small").hasPrefix(start))
+    }
+
     // Without this the drag panel would stay up after the grant, or never show for it. Fake
     // capabilities, so Grant opens neither System Settings nor a prompt during the run.
     @Test("Grant leaves a System Settings permission pending until it is granted")

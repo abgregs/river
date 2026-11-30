@@ -264,6 +264,17 @@ enum SetupWizardPresentation {
                       showsSkip: step == .permissions && !(primary == .next && isEnabled))
     }
 
+    /// The line under the Model step's table, for the model in use and its state.
+    static func modelNote(state: ModelLoadState, label: String) -> String {
+        switch state {
+        case .notChosen: "Sizes are downloads. Each model works entirely on this Mac once it is downloaded."
+        case .downloading: "You can go on while it downloads. Setup finishes once the model is ready."
+        case .loading: "Your Mac is getting \(label) ready, which it does once."
+        case .ready: "\(label) is ready. You can change the model later in Settings."
+        case .failed: "\(label) couldn’t load. Check your connection and try again, or pick another model."
+        }
+    }
+
     /// The note under the permissions, or nil for none. `pendingGrant` names the permission
     /// whose Grant opened System Settings, until it is granted.
     static func permissionsNote(_ permissions: SetupPermissions, pendingGrant: String?) -> String? {
