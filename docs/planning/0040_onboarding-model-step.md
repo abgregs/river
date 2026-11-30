@@ -1,6 +1,6 @@
 # Planning: Onboarding as a Setup Wizard (0040)
 
-**Status: plan and look agreed with the maintainer 2026-11-28; the build has started with part A (Order); nothing is merged.** PR 12, `feat/onboarding-model-step` ([current-focus.md](current-focus.md), item 12), after PR 11 ([0004](0004_model-loading-indicator.md)) and [0039](0039_pipeline-rule-owners.md)'s A to C. It began as a model step added to the permissions window and is now a wizard with tracked, resumable steps. Decisions marked *maintainer* are theirs, all of 2026-11-28 unless dated; the rest follow from the code and the docs.
+**Status: plan and look agreed with the maintainer 2026-11-28; the build has started with part A (Order); nothing is merged. The permissions step was revised on 2026-11-29 after two on-device probes ([The permissions step](#the-permissions-step)).** PR 12, `feat/onboarding-model-step` ([current-focus.md](current-focus.md), item 12), after PR 11 ([0004](0004_model-loading-indicator.md)) and [0039](0039_pipeline-rule-owners.md)'s A to C. It began as a model step added to the permissions window and is now a wizard with tracked, resumable steps. Decisions marked *maintainer* are theirs, all of 2026-11-28 unless dated; the rest follow from the code and the docs.
 
 ## Why
 
@@ -22,6 +22,8 @@ A new user never chooses a model. First launch shows the permissions walkthrough
 12. **The wizard cannot be closed or skipped until onboarding is complete** (maintainer): "onboarding will be front and center. It will be open. It will not be dismissable until onboarding is complete." Its window has no close button and ⌘W does nothing; today's window is closable (`OnboardingCoordinator.swift:68-70`). Quitting River is the only way out, and the next launch opens the wizard again on the first step that waits for the user. So there is no "Continue Setup…" menu item: nothing needs a way back.
     - **Settings… stays available and unchanged,** and the wizard stays open beside it (maintainer). A model picked there is the same selection the wizard shows. The alternative the maintainer floated, turning the menu's Settings… off until onboarding completes, is not taken: this PR is additive (decision 5).
     - **The dev-build Skip stays, on the permissions step only** (`#if !RIVER_RELEASE`, `OnboardingView.swift:40-42`), since a self-signed build can misread its grants. It passes that step and nothing else; today it closes the window.
+
+13. **The permissions step asks for Microphone and Accessibility, and for Input Monitoring only where macOS still requires it** (maintainer, 2026-11-29: "worth exploring, and we can always revert later"). Each is granted in one action, a dialog, a switch or a drag. The step is designed for the latest macOS and the smoothest flow; an older macOS gets the fallback, not a slower step for everyone (maintainer, 2026-11-29). **The automatic reopen is kept either way** (maintainer): where a grant needs a relaunch, River notices it and reopens itself onto the same point in onboarding, with no click. River never turns a permission on, and none is used that the step did not name and the user did not grant. Probe results and design: [The permissions step](#the-permissions-step).
 
 ## What the code does today
 
@@ -51,13 +53,40 @@ Each step writes through the setting or the session method Settings uses, so the
 
 | Step | The user sees | Complete when | Writes through |
 | --- | --- | --- | --- |
-| 1. Permissions | The three permissions with their live status and Grant, then the relaunch | Continue, enabled once all three are granted (dev builds: Skip) | The capabilities' `requestGrant()` and `recheck()` |
+| 1. Permissions | Microphone and Accessibility with their live status, Grant and a drag tile; Input Monitoring only where macOS still requires it ([The permissions step](#the-permissions-step)) | Continue, enabled once both are granted and macOS reports that River may receive key presses (dev builds: Skip) | The capabilities' `requestGrant()` and `recheck()` |
 | 2. Model | The model table with the suggested model marked; after Select, the percentage, Getting ready, Ready; on a failure, Try Again | The chosen model is Ready. The choice is the explicit action; until Ready the step shows as in progress, and the user goes on (decision 9) | `RiverSession.selectModel` (`RiverSession.swift:655-658`), as Settings does |
 | 3. Dictation shortcut | The current shortcut, with Record to change it | Continue, which confirms the default or the one just recorded | `Settings.dictationShortcut`, through the same recorder hooks (`AppDelegate.swift:73-90`) |
 | 4. Start by | Hold, Tap, Double-tap, each with its one-line description | Continue | `Settings.activationMode` |
 | 5. Try it | The shortcut and how to start; a text field for one trial dictation; Done | Done, enabled once the model is Ready; the trial is offered, not required | `onboardingComplete` |
 
 The wizard does not touch Paste last, Copy last, Toggle live text, the sounds, the microphone switch, launch at login or updates; they keep their defaults and stay in Settings.
+
+### The permissions step
+
+Two probes, separate apps with their own identities, were run on the maintainer's Mac on 2026-11-29 (macOS 27.2.1, ad-hoc signed, River left on in every list). The listener is River's kind: a listen-only event tap for modifier keys.
+
+| Question | Result |
+| --- | --- |
+| Does asking put the app in the list? | Yes. Accessibility (`AXIsProcessTrustedWithOptions` with its prompt) shows macOS's dialog with Open System Settings; Input Monitoring (`CGRequestListenEventAccess`) shows none. Both list the app switched off. |
+| Does dragging the app's icon onto a list grant it? | Yes, in one gesture: the app appears switched on. |
+| Does an Accessibility grant work without reopening? | Yes: the running app read trusted within seconds. |
+| Does an Input Monitoring grant work without reopening? | Not detectably: the running app's `IOHIDCheckAccess` read denied until a relaunch, and the tap it had made heard nothing. After a relaunch it worked at once. |
+| With no permission, does the tap hear other apps? | No. It hears only keys pressed in its own window. |
+| With Accessibility alone, Input Monitoring denied, does the tap hear other apps? | **Yes,** with no relaunch, from a tap made after the grant; the tap made before it stayed deaf. |
+| Can a running app learn of a grant its own checks miss? | Yes: a fresh child process of the app read Input Monitoring as granted within a second of the Accessibility grant, and of an Input Monitoring grant, while the running app still read denied. |
+
+**What macOS answered, and what River does with it.** After the Accessibility grant alone, macOS itself reported to a fresh process that the app may receive key presses, and the tap heard them. That is macOS's own rule, read from macOS, not something River concludes from another permission. River turns on nothing: the user grants Accessibility.
+
+**Consent** (maintainer, 2026-11-29: never use a permission that wasn't communicated and prompted). The Accessibility row says both uses before the user grants it: River types the text at the cursor, and it hears the dictation shortcut in every app. Input Monitoring, where it is still needed, is its own row with its own Grant and macOS's own prompt.
+
+**The step.**
+- **Microphone:** Grant shows macOS's Allow dialog, as today.
+- **Accessibility:** Grant asks macOS, which lists River, then opens the list; a drag tile with River's icon grants it in one gesture. A recheck about twice a second while the step is open fills the ring with no Refresh.
+- **The listener:** once Accessibility is granted, River makes its tap again, and asks a fresh child process whether River may receive key presses. **Why:** the running process's own check stays stale, and a tap made before the grant stays deaf.
+- **Input Monitoring,** only when the child process says no with Accessibility granted (a macOS where Accessibility does not cover the tap): its own row, Grant and drag tile. When the child process then reports the grant, River reopens itself, with no click, into the same window position on this step, with a short status, so the user sees one continuous setup.
+- **The reopen is built either way** (maintainer, 2026-11-29): River notices a grant it can only use after a relaunch, saves where onboarding stands, reopens itself and resumes there. A Reopen River button stays only as the fallback for when River can't tell. The step never asks the user to quit and relaunch.
+
+**Rules this changes, in the same PR:** Input Monitoring is no longer one of three required permissions ([../architecture/permissions.md](../architecture/permissions.md), [../architecture/capabilities.md](../architecture/capabilities.md)); `InputMonitoringCapability` still owns the tap and its status, now read from a fresh process; a refused tap no longer stays off until a relaunch. `Capability.needsRelaunchAfterGrant` (part B) comes out for Accessibility.
 
 ### Resume
 
@@ -95,7 +124,11 @@ Known rough edges, not changes: with nothing chosen, the Model section's block n
 - **Whether a download cut off by a quit resumes or starts over,** for either engine. 0038 read the Whisper path in code only; FluidAudio leaves `.partial` files (`FluidAudioLoader.swift:28-29`).
 - **Typing a trial dictation into River's own window.** If it fails on device, the last step is Done alone.
 - **That a `v0.2.1` download passes today's full file-set check:** `v0.2.1` checked `AudioEncoder` alone.
-- **How the window stays in front of other apps,** and what it offers for the relaunch a grant needs, now that only quitting leaves it: the design round.
+- **How the window stays in front of other apps:** the design round.
+- **The permissions step on River itself:** the probes were separate, ad-hoc signed apps. Checked on device (check 10).
+- **Accessibility covering the tap on macOS 14 and 15,** River's oldest versions: tested on macOS 27.2.1 only. The Input Monitoring fallback covers a Mac where it does not.
+- **Whether the Input Monitoring switch in System Settings turns itself on** after an Accessibility grant alone: not looked at during the probe.
+- **The fresh-process check under River's own signing** (`River Dev`, and the notarized release): tested on an ad-hoc signed probe only.
 
 ## The look
 
@@ -114,6 +147,7 @@ Move the models folder aside, never delete it, and remove the preferences (`defa
 7. Complete once: no later launch shows the wizard, a revoked permission included, which opens Settings on Permissions.
 8. An upgrade from an installed `v0.2.1` with its model: no wizard, no download.
 9. **The check PR 11 deferred,** now in regular use: with onboarding complete and River quit, move the model in use aside and relaunch. It downloads at launch. Dictate, and turn Wi-Fi off part-way: the failed status and "1 recording kept". Wi-Fi on, Try Again in Settings: the recording is transcribed and held, and Paste last types it.
+10. **The permissions step,** first run with River's entries removed from the Accessibility and Input Monitoring lists: grant Accessibility alone, by Grant and the switch, then again by the drag tile; the dictation shortcut works in another app with no relaunch. Note whether the Input Monitoring switch changed. Then the reopen: with a dev build made to take the Input Monitoring path, a grant reopens River on its own onto the permissions step, in the same window position.
 
 ## Acceptance criteria
 
