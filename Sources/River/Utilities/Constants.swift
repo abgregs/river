@@ -424,9 +424,11 @@ enum Constants {
     static let wizardRecheckSeconds: Double = 1
     static let wizardAskIfNeededSeconds: Double = 3
     static let wizardReopenDelaySeconds: Double = 1.8
-    // River's drag panel beside System Settings: its size and its gap from that window.
+    // River's drag panel beside System Settings: its size, its gap from that window, and how
+    // often it looks for that window, so it appears within a moment of a switch to its Space.
     static let wizardDragPanelSize = CGSize(width: 184, height: 168)
     static let wizardDragPanelGap: Double = 12
+    static let wizardDragPanelFollowSeconds: Double = 0.25
 
     // The shortcut recorder (planning 0036; shortcut recorder study, rounds 4 to 8). While it
     // listens, the dot's halo widens to 2.75× and fades from 55 % over the first 70 % of each

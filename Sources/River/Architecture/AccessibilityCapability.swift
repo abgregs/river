@@ -108,6 +108,15 @@ final class AccessibilityCapability: Capability {
         SystemSettingsPane.accessibility.open()
     }
 
+    /// Asks macOS, which lists River switched off in the Accessibility list (and, the first
+    /// time only, shows its own dialog), then opens that list: the user then has only a switch
+    /// to turn on, whether or not River was listed before (planning 0040, The permissions step).
+    func requestGrant() async {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+        openSystemSettings()
+    }
+
     /// Post a synthesized `CGEvent`. This is the **only** `CGEvent.post` call
     /// site in the project (AGENTS.md rule #3). Throws if
     /// status is not `.granted`. Production calls deliver to

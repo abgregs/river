@@ -274,7 +274,7 @@ enum SetupWizardPresentation {
                 : "\(names) is on. River is reopening to use it, and setup continues right here."
         }
         if let pendingGrant, permissions.permissions.contains(where: { $0.name == pendingGrant && $0.status != .granted }) {
-            return "System Settings is open on \(pendingGrant). Drag River from the panel beside it onto the list, or switch River on if it is already there. This step notices by itself."
+            return "System Settings is open on \(pendingGrant). Switch River on in the list, or, if River isn’t there, drag it in from the panel beside the window. This step notices by itself."
         }
         if permissions.showsAskedIfNeeded, let needed = permissions.shown.first(where: { $0.askedOnlyIfNeeded && $0.status != .granted }) {
             return "This Mac also needs \(needed.name) before River can hear your shortcut."

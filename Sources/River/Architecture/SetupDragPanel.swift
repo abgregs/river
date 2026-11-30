@@ -2,35 +2,52 @@ import AppKit
 import SwiftUI
 
 /// River's drag panel (planning 0040, The permissions step): a small panel beside System
-/// Settings while it is open on a permission's list, with River's icon to drag onto that list.
-/// macOS adds an app dropped there switched on, so one drag grants the permission. It floats so
-/// it stays in view beside System Settings, which comes in front of the wizard; it never takes
-/// focus from it; and it goes away once the permission is granted, the step changes, or System
-/// Settings quits.
+/// Settings while it is open on a permission's list. It says to switch River on there, and
+/// carries River's icon to drag onto the list where River isn't listed: macOS adds an app
+/// dropped there switched on. It floats so it stays in view beside System Settings, which comes
+/// in front of the wizard; it never takes focus from it; and it goes away once the permission is
+/// granted, the step changes, or System Settings quits.
+///
+/// System Settings opens on whichever Space and display its window was last on, often not the
+/// one the wizard is on. So the panel joins every Space and shows only while a System Settings
+/// window is on screen in the Space in view, beside that window, checked a few times a second.
 @MainActor
 final class SetupDragPanel {
     private static let systemSettingsBundleID = "com.apple.systempreferences"
     private var panel: NSPanel?
+    private var watch: Timer?
     private var sawSystemSettings = false
 
     func show(for permission: String) {
         let panel = self.panel ?? makePanel()
         panel.contentView = NSHostingView(rootView: SetupDragPanelView(permission: permission))
         sawSystemSettings = false
-        place(panel)
-        panel.orderFrontRegardless()
+        watch?.invalidate()
+        watch = Timer.scheduledTimer(withTimeInterval: Constants.wizardDragPanelFollowSeconds, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.follow() }
+        }
+        follow()
     }
 
     func hide() {
+        watch?.invalidate()
+        watch = nil
         panel?.orderOut(nil)
     }
 
-    /// Keeps the panel beside System Settings as it moves, and hides it once System Settings quits.
-    func follow() {
-        guard let panel, panel.isVisible else { return }
+    /// Shows the panel beside System Settings' window where that window is on screen, keeps it
+    /// there as the window moves, and hides it once System Settings quits.
+    private func follow() {
+        guard let panel else { return }
         let running = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.systemSettingsBundleID).isEmpty
         if running { sawSystemSettings = true } else if sawSystemSettings { hide(); return }
-        place(panel)
+        guard let window = Self.systemSettingsWindowFrame() else {
+            // Not open yet, minimized, or on another Space: nothing to stand beside here.
+            if panel.isVisible { panel.orderOut(nil) }
+            return
+        }
+        place(panel, beside: window)
+        if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
     private func makePanel() -> NSPanel {
@@ -44,15 +61,14 @@ final class SetupDragPanel {
         panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.title = "Drag River"
         self.panel = panel
         return panel
     }
 
-    private func place(_ panel: NSPanel) {
-        let window = Self.systemSettingsWindowFrame()
-        let screen = window.flatMap { frame in NSScreen.screens.first { $0.frame.intersects(frame) } } ?? NSScreen.main
+    private func place(_ panel: NSPanel, beside window: CGRect) {
+        let screen = NSScreen.screens.first { $0.frame.intersects(window) } ?? NSScreen.main
         guard let visible = screen?.visibleFrame else { return }
         let frame = Self.frame(beside: window, size: Constants.wizardDragPanelSize, gap: Constants.wizardDragPanelGap, in: visible)
         if panel.frame != frame { panel.setFrame(frame, display: true) }
@@ -74,8 +90,9 @@ final class SetupDragPanel {
         return corner
     }
 
-    /// System Settings' largest window on screen, in screen coordinates, or nil. Window bounds
-    /// are readable without any permission; window titles are not, and aren't needed.
+    /// System Settings' largest window on screen in the Space in view, in screen coordinates, or
+    /// nil. Window bounds are readable without any permission; window titles are not, and
+    /// aren't needed.
     private static func systemSettingsWindowFrame() -> CGRect? {
         let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: systemSettingsBundleID).map(\.processIdentifier))
         guard !pids.isEmpty,
@@ -106,10 +123,10 @@ struct SetupDragPanelView: View {
             AppIconDragSource()
                 .frame(width: 56, height: 56)
                 .accessibilityLabel("River: drag onto the \(permission) list in System Settings")
-            Text("Drag River onto the \(permission) list")
+            Text("Switch River on in the \(permission) list")
                 .font(.system(size: 12, weight: .medium))
                 .multilineTextAlignment(.center)
-            Text("Or switch River on if it’s already there.")
+            Text("Not in the list? Drag this icon onto it.")
                 .font(.system(size: 11))
                 .foregroundStyle(ink.secondary)
                 .multilineTextAlignment(.center)

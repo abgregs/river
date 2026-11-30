@@ -54,11 +54,18 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
             .store(in: &subscriptions)
         model.onPendingGrant = { [weak self] permission in
             guard let self else { return }
-            if let permission { self.dragPanel.show(for: permission) } else { self.dragPanel.hide() }
+            if let permission {
+                self.dragPanel.show(for: permission)
+            } else {
+                self.dragPanel.hide()
+                // The grant landed: the wizard comes to the Space the user is on, often System
+                // Settings', with the ring filled, so setup carries on without a hunt for it.
+                if self.model.step == .permissions { self.bringForward() }
+            }
         }
         // While Permissions is on screen: a recheck about once a second, so a grant made in
-        // System Settings shows with no Refresh; the clock for a permission asked for only if
-        // needed; and the drag panel kept beside System Settings.
+        // System Settings shows with no Refresh; and the clock for a permission asked for only
+        // if needed.
         clock = Timer.scheduledTimer(withTimeInterval: Constants.wizardRecheckSeconds, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
@@ -75,7 +82,6 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
     private func tick() {
         guard model.step == .permissions else { return }
         model.tick()
-        dragPanel.follow()
         guard !isRechecking, !model.permissions.allGranted else { return }
         isRechecking = true
         let capabilities = model.capabilities
@@ -83,6 +89,13 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
             for capability in capabilities { await capability.recheck() }
             self.isRechecking = false
         }
+    }
+
+    // `.moveToActiveSpace` brings the window to the Space in view rather than switching Spaces.
+    private func bringForward() {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
