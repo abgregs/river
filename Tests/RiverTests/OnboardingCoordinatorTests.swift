@@ -6,7 +6,8 @@ import Testing
 @Suite("OnboardingCoordinator saved progress")
 struct OnboardingCoordinatorTests {
     // planning 0040: the coordinator is the one writer of the wizard's saved progress. No test
-    // here drops a permission from granted, which would open the real onboarding window.
+    // here drops a permission from granted, which would open the real onboarding window;
+    // `OnboardingPresentationTests` does, with a presenter that records instead.
     private static let small = Constants.defaultModel
     private static let base = "openai_whisper-base.en"
 

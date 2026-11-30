@@ -20,12 +20,14 @@ final class OnboardingCoordinator {
     private let isModelDownloaded: @MainActor (String) -> Bool
     private let appState: AppState
     private let wizardCapabilities: [any Capability]
-    private let showSettings: @MainActor () -> Void
+    /// Makes the windows this coordinator decides on: the wizard, and Settings (decision 8).
+    private let presenter: OnboardingPresenter
     /// What the wizard reaches, the same as the Settings window: Select, the models on this
     /// Mac, and the Dictate recorder's hooks. Read when the wizard opens, never at init.
     private let reach: WindowReach
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
-    private var wizard: SetupWizardWindowController?
+    /// The open wizard's model, nil while no wizard is open.
+    private var wizard: SetupWizardModel?
     private var subscriptions = Set<AnyCancellable>()
     private var lastSeenStatus: [ObjectIdentifier: CapabilityStatus] = [:]
     // The model in use as last seen, nil while none is chosen, and whether the launch's own
@@ -36,18 +38,18 @@ final class OnboardingCoordinator {
     /// `isModelDownloaded` answers whether a model's whole file set is on disk
     /// (`ModelStore.isDownloaded`), for the existing-install rule. `wizardCapabilities` are the
     /// same capabilities in the wizard's order, Microphone, Accessibility, Input Monitoring;
-    /// `showSettings` brings the Settings window forward, which opens on Permissions while one
-    /// is missing.
+    /// `presenter` makes the windows, River's by default, whose Settings opens on Permissions
+    /// while one is missing.
     init(capabilities: [any Capability], settings: SettingsStore,
          isModelDownloaded: @escaping @MainActor (String) -> Bool,
          appState: AppState? = nil, wizardCapabilities: [any Capability]? = nil,
-         showSettings: @escaping @MainActor () -> Void = {}, reach: WindowReach = .inert) {
+         presenter: OnboardingPresenter? = nil, reach: WindowReach = .inert) {
         self.capabilities = capabilities
         self.settings = settings
         self.isModelDownloaded = isModelDownloaded
         self.appState = appState ?? AppState()
         self.wizardCapabilities = wizardCapabilities ?? capabilities
-        self.showSettings = showSettings
+        self.presenter = presenter ?? WindowOnboardingPresenter()
         self.reach = reach
     }
 
@@ -118,7 +120,7 @@ final class OnboardingCoordinator {
         if !progress.isComplete {
             presentWizard()
         } else if OnboardingGate.shouldPresent(for: capabilities) {
-            showSettings()
+            presenter.showSettings()
         }
     }
 
@@ -132,15 +134,15 @@ final class OnboardingCoordinator {
         guard previous == .granted, newStatus != .granted else { return }
         logger.warning("\(capability.displayName, privacy: .public) regressed from granted to \(String(describing: newStatus), privacy: .public)")
         if progress.isComplete {
-            showSettings()
+            presenter.showSettings()
         } else {
             presentWizard()
         }
     }
 
     private func presentWizard() {
-        if let wizard {
-            activate(wizard.window)
+        if wizard != nil {
+            presenter.bringWizardForward()
             return
         }
         let progress = self.progress
@@ -155,33 +157,21 @@ final class OnboardingCoordinator {
         let model = SetupWizardModel(step: step, progress: progress, appState: appState,
                                      capabilities: wizardCapabilities, actions: actions, modelStore: reach.modelStore(),
                                      dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: reach.shortcutHooks(.dictate)))
-        let controller = SetupWizardWindowController(model: model)
-        wizard = controller
+        wizard = model
         logger.info("Setup wizard opened on \(step.rawValue, privacy: .public)")
-        activate(controller.window)
+        presenter.openWizard(model)
     }
 
     private func confirm(_ step: OnboardingStep) {
         save(progress.completing(step))
-        wizard?.model.progress = progress
+        wizard?.progress = progress
     }
 
     // Done: onboarding is complete for good, and the wizard never comes back.
     private func finish() {
         save(progress.finishing())
-        wizard?.close()
+        presenter.closeWizard()
         wizard = nil
         logger.info("Onboarding complete")
-    }
-
-    /// `LSUIElement` apps stay `.accessory` (no Dock icon). An accessory app can
-    /// still key a window — flipping to `.regular` is unnecessary and adds a
-    /// transient Dock icon. `ignoringOtherApps` + `orderFrontRegardless` is the
-    /// minimal reliable way to surface a window from
-    /// `applicationDidFinishLaunching` or from a background status change.
-    private func activate(_ window: NSWindow) {
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
     }
 }
