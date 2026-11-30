@@ -53,9 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             appState: appState,
             wizardCapabilities: [microphone, accessibility, inputMonitoring],
             showSettings: { [unowned self] in self.settingsWindow.show() },
-            selectModel: { [weak self] model in self?.session.selectModel(model) },
-            modelStore: { [unowned self] in self.transcription.store },
-            dictationShortcutHooks: shortcutHooks(for: .dictate)
+            reach: reach
         )
     }()
 
@@ -70,14 +68,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let updater = UpdaterManager()
 
     private(set) lazy var settingsWindow: SettingsWindowController = {
-        SettingsWindowController(
-            appState: appState, capabilities: capabilities, updater: updater,
-            shortcutHooks: { [unowned self] row in self.shortcutHooks(for: row) },
-            selectModel: { [weak self] model in self?.session.selectModel(model) },
-            deleteModel: { [weak self] model in try self?.session.deleteModel(model) },
-            modelStore: transcription.store
-        )
+        SettingsWindowController(appState: appState, capabilities: capabilities, updater: updater, reach: reach)
     }()
+
+    // What the Settings window and the setup wizard reach (`WindowReach`): built from closures
+    // alone, so building it reads no other part, and each part is read when a window uses it.
+    private(set) lazy var reach = WindowReach(
+        selectModel: { [weak self] model in self?.session.selectModel(model) },
+        deleteModel: { [weak self] model in try self?.session.deleteModel(model) },
+        modelStore: { [unowned self] in self.transcription.store },
+        shortcutHooks: { [unowned self] row in self.shortcutHooks(for: row) }
+    )
 
     // A row's recorder reach (planning 0036, The recorder): River's shortcuts through the
     // session, never past it, and the row's setting through the store.

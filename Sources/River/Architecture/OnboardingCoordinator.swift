@@ -21,13 +21,9 @@ final class OnboardingCoordinator {
     private let appState: AppState
     private let wizardCapabilities: [any Capability]
     private let showSettings: @MainActor () -> Void
-    /// What the wizard's Model step reaches: Settings' own Select, and the models on this Mac.
-    /// The models are asked for when the wizard opens, not at init: `AppDelegate` builds the
-    /// transcription manager, which owns them, from this coordinator's saved progress.
-    private let selectModel: @MainActor (String) -> Void
-    private let modelStore: @MainActor () -> ModelStore
-    /// What the Dictation shortcut step's recorder reaches, as Settings' Dictate row does.
-    private let dictationShortcutHooks: ShortcutRecorderHooks
+    /// What the wizard reaches, the same as the Settings window: Select, the models on this
+    /// Mac, and the Dictate recorder's hooks. Read when the wizard opens, never at init.
+    private let reach: WindowReach
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private var wizard: SetupWizardWindowController?
     private var subscriptions = Set<AnyCancellable>()
@@ -45,19 +41,14 @@ final class OnboardingCoordinator {
     init(capabilities: [any Capability], settings: SettingsStore,
          isModelDownloaded: @escaping @MainActor (String) -> Bool,
          appState: AppState? = nil, wizardCapabilities: [any Capability]? = nil,
-         showSettings: @escaping @MainActor () -> Void = {},
-         selectModel: @escaping @MainActor (String) -> Void = { _ in },
-         modelStore: @escaping @MainActor () -> ModelStore = { ModelStore() },
-         dictationShortcutHooks: ShortcutRecorderHooks = .inert) {
+         showSettings: @escaping @MainActor () -> Void = {}, reach: WindowReach = .inert) {
         self.capabilities = capabilities
         self.settings = settings
         self.isModelDownloaded = isModelDownloaded
         self.appState = appState ?? AppState()
         self.wizardCapabilities = wizardCapabilities ?? capabilities
         self.showSettings = showSettings
-        self.selectModel = selectModel
-        self.modelStore = modelStore
-        self.dictationShortcutHooks = dictationShortcutHooks
+        self.reach = reach
     }
 
     /// What the wizard has saved.
@@ -160,10 +151,10 @@ final class OnboardingCoordinator {
         actions.finish = { [weak self] in self?.finish() }
         actions.reopen = { AppRelaunch.relaunch() }
         actions.quit = { NSApp.terminate(nil) }
-        actions.selectModel = selectModel
+        actions.selectModel = reach.selectModel
         let model = SetupWizardModel(step: step, progress: progress, appState: appState,
-                                     capabilities: wizardCapabilities, actions: actions, modelStore: modelStore(),
-                                     dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: dictationShortcutHooks))
+                                     capabilities: wizardCapabilities, actions: actions, modelStore: reach.modelStore(),
+                                     dictationRecorder: ShortcutRecorderModel(row: .dictate, hooks: reach.shortcutHooks(.dictate)))
         let controller = SetupWizardWindowController(model: model)
         wizard = controller
         logger.info("Setup wizard opened on \(step.rawValue, privacy: .public)")

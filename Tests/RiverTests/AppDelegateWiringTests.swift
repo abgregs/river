@@ -20,4 +20,14 @@ struct AppDelegateWiringTests {
         _ = other.onboarding
         _ = other.transcription
     }
+
+    // Both windows take the one `WindowReach`; building it, or a window from it, must read no
+    // part that is still being built.
+    @Test("the Settings window and the onboarding coordinator build from the shared reach")
+    func windowsFromTheReach() {
+        let delegate = AppDelegate()
+        _ = delegate.reach
+        _ = delegate.onboarding
+        _ = delegate.settingsWindow
+    }
 }

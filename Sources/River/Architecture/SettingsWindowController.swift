@@ -16,12 +16,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
 
-    init(appState: AppState, capabilities: [any Capability], updater: UpdaterManager,
-         shortcutHooks: (RiverShortcut) -> ShortcutRecorderHooks, selectModel: @escaping (String) -> Void,
-         deleteModel: @escaping (String) throws -> Void, modelStore: ModelStore) {
+    init(appState: AppState, capabilities: [any Capability], updater: UpdaterManager, reach: WindowReach) {
         model = SettingsWindowModel(appState: appState, capabilities: capabilities, updater: updater,
-                                    shortcutHooks: shortcutHooks, selectModel: selectModel, deleteModel: deleteModel,
-                                    modelStore: modelStore)
+                                    shortcutHooks: reach.shortcutHooks, selectModel: reach.selectModel,
+                                    deleteModel: reach.deleteModel, modelStore: reach.modelStore())
     }
 
     /// Follows the permissions for the rail's badge. Idempotent.
