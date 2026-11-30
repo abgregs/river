@@ -173,9 +173,11 @@ struct SetupWizardView: View {
             WindowButtons(close: nil)
                 .padding([.top, .leading], Constants.windowButtonInset)
         }
-        .ignoresSafeArea()
-        // One fixed size (planning 0040, The look): the content never grows the window.
+        // One fixed size (planning 0040, The look): the content never grows the window. The
+        // window's size includes its title bar, so the size is set first and then runs under
+        // the title bar; the other way round it was laid out below it and lost its bottom.
         .frame(width: Constants.wizardWindowSize.width, height: Constants.wizardWindowSize.height)
+        .ignoresSafeArea()
     }
 
     private var pane: some View {

@@ -40,8 +40,8 @@ struct SetupWizardSnapshotTests {
         for shot in shots {
             for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 let model = makeModel(shot)
-                try write(SetupWizardView(model: model), size: Constants.wizardWindowSize, appearance: appearance,
-                          to: directory.appendingPathComponent("wizard-\(shot.name)-\(name).png"))
+                try writeWindow(of: model, appearance: appearance,
+                                to: directory.appendingPathComponent("wizard-\(shot.name)-\(name).png"))
             }
         }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -65,9 +65,30 @@ struct SetupWizardSnapshotTests {
             model.tick(now: start)
             model.tick(now: start.addingTimeInterval(Constants.wizardAskIfNeededSeconds))
         }
-        if let then = shot.then { model.apply(statuses: then) }
+        if let then = shot.then {
+            // The capabilities too, since the window applies their statuses as it opens.
+            microphone.setStatusForTesting(then[0])
+            accessibility.setStatusForTesting(then[1])
+            inputMonitoring.setStatusForTesting(then[2])
+            model.apply(statuses: then)
+        }
         if let pending = shot.pending { model.setPendingGrantForTesting(pending) }
         return model
+    }
+
+    // The wizard is drawn in its own window, so the title bar acts on the layout as on screen:
+    // a view drawn alone once hid a footer that ran off the window's bottom.
+    private func writeWindow(of model: SetupWizardModel, appearance: NSAppearance.Name, to url: URL) throws {
+        let controller = SetupWizardWindowController(model: model)
+        defer { controller.close() }
+        controller.window.appearance = NSAppearance(named: appearance)
+        let content = try #require(controller.window.contentView)
+        content.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        let rep = try #require(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+        content.cacheDisplay(in: content.bounds, to: rep)
+        let data = try #require(rep.representation(using: .png, properties: [:]))
+        try data.write(to: url)
     }
 
     private func write(_ view: some View, size: CGSize, appearance: NSAppearance.Name, to url: URL) throws {
