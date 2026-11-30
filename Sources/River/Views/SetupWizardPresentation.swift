@@ -1,33 +1,64 @@
 import Foundation
 
-/// The permissions as the setup wizard's first step reads them (planning 0040): how many are
-/// granted, and whether River must reopen before it can use them.
+/// The permissions as the setup wizard's first step reads them (planning 0040, The permissions
+/// step): which rows show, how many are granted, and whether River must reopen to use one.
+/// Microphone and Accessibility always show. Input Monitoring shows only where macOS still
+/// needs it once the others are granted: on macOS 27 an Accessibility grant also lets River
+/// receive key presses, so it turns granted without a row.
 struct SetupPermissions: Equatable {
     struct Permission: Equatable {
         var name: String
+        /// What the row says River uses it for.
+        var usage: String
         var status: CapabilityStatus
         /// Granted when the wizard opened, so this launch of River already uses it.
         var grantedAtOpen: Bool
         var needsRelaunchAfterGrant: Bool
+        /// Shown only once every other permission is granted and this one still isn't.
+        var askedOnlyIfNeeded = false
+        /// Granted in System Settings, where River's drag panel helps; Microphone is the
+        /// system's own dialog.
+        var grantsInSystemSettings = true
     }
 
     var permissions: [Permission]
+    /// Whether the permissions asked for only if needed are on screen. Set by the wizard once
+    /// the others have been granted for `Constants.wizardAskIfNeededSeconds` and they still
+    /// aren't, so the moment between an Accessibility grant and macOS's answer shows no row.
+    var showsAskedIfNeeded = false
+    /// Set when River could not reopen itself, so the button offers it.
+    var reopenFailed = false
 
-    var grantedCount: Int { permissions.filter { $0.status == .granted }.count }
-    var allGranted: Bool { grantedCount == permissions.count }
-    /// How much of the step's ring is filled: a third for each of three.
-    var grantedFraction: Double { permissions.isEmpty ? 1 : Double(grantedCount) / Double(permissions.count) }
+    /// The rows on screen.
+    var shown: [Permission] { permissions.filter { !$0.askedOnlyIfNeeded || showsAskedIfNeeded } }
+    var shownIndices: [Int] { permissions.indices.filter { !permissions[$0].askedOnlyIfNeeded || showsAskedIfNeeded } }
 
-    /// The permissions granted since the wizard opened that River only uses once it reopens.
-    var waitingForReopen: [String] {
-        permissions.filter { $0.status == .granted && !$0.grantedAtOpen && $0.needsRelaunchAfterGrant }.map(\.name)
+    var grantedCount: Int { shown.filter { $0.status == .granted }.count }
+    /// Every permission River needs, shown or not: the one asked for only if needed still has
+    /// to read granted, from macOS's answer.
+    var allGranted: Bool { permissions.allSatisfy { $0.status == .granted } }
+    /// How much of the step's ring is filled: one share for each row granted.
+    var grantedFraction: Double { shown.isEmpty ? 1 : Double(grantedCount) / Double(shown.count) }
+
+    /// Every other permission is granted and one asked for only if needed is not: the moment
+    /// that, once it lasts, shows that row.
+    var waitsOnAskedIfNeeded: Bool {
+        permissions.filter { !$0.askedOnlyIfNeeded }.allSatisfy { $0.status == .granted }
+            && permissions.contains { $0.askedOnlyIfNeeded && $0.status != .granted }
     }
 
-    /// Whether the step offers Reopen River in place of Continue: only once every permission is
-    /// granted, so River reopens once, not after each grant.
+    /// The rows granted since the wizard opened that River only uses once it reopens. A
+    /// permission that turned granted without a row, as Input Monitoring does with
+    /// Accessibility on macOS 27, came with a grant River uses at once, so it is not one.
+    var waitingForReopen: [String] {
+        shown.filter { $0.status == .granted && !$0.grantedAtOpen && $0.needsRelaunchAfterGrant }.map(\.name)
+    }
+
+    /// Whether River must reopen before setup goes on: only once every permission is granted,
+    /// so River reopens once, not after each grant.
     var needsReopen: Bool { allGranted && !waitingForReopen.isEmpty }
 
-    /// The statuses now, each permission keeping what it was when the wizard opened.
+    /// The statuses now, in `permissions`' order, each keeping what it was when the wizard opened.
     func updating(_ statuses: [CapabilityStatus]) -> SetupPermissions {
         var updated = self
         for (index, status) in statuses.enumerated() where updated.permissions.indices.contains(index) {
@@ -38,12 +69,19 @@ struct SetupPermissions: Equatable {
 }
 
 extension SetupPermissions {
+    /// Accessibility's line in the wizard: on macOS 27 it is also what lets River hear the
+    /// shortcut, and the user is told so before granting it. Settings keeps its own line.
+    static let accessibilityUsage = "Types the text at your cursor, and hears your dictation shortcut in any app."
+
     /// The permissions as the wizard opens: what is granted now is what this launch can use.
     @MainActor
     init(opening capabilities: [any Capability]) {
         permissions = capabilities.map {
-            Permission(name: $0.displayName, status: $0.currentStatus, grantedAtOpen: $0.currentStatus == .granted,
-                       needsRelaunchAfterGrant: $0.needsRelaunchAfterGrant)
+            Permission(name: $0.displayName, usage: $0 is AccessibilityCapability ? Self.accessibilityUsage : $0.usageSummary,
+                       status: $0.currentStatus, grantedAtOpen: $0.currentStatus == .granted,
+                       needsRelaunchAfterGrant: $0.needsRelaunchAfterGrant,
+                       askedOnlyIfNeeded: $0 is InputMonitoringCapability,
+                       grantsInSystemSettings: !($0 is MicrophoneCapability))
         }
     }
 }
@@ -164,8 +202,8 @@ enum SetupWizardPresentation {
         switch (step, node) {
         case (.permissions, .filling):
             let permissions = facts.permissions
-            let count = permissions.permissions.count
-            return permissions.allGranted ? "All \(count) granted" : "\(permissions.grantedCount) of \(count) granted"
+            let count = permissions.shown.count
+            return permissions.grantedCount == count ? "All \(count) granted" : "\(permissions.grantedCount) of \(count) granted"
         case (.permissions, .done):
             return "Granted"
         case (.model, .model(.downloading)):
@@ -215,7 +253,9 @@ enum SetupWizardPresentation {
     /// ready, so onboarding never ends on a model that then fails (decision 3).
     static func footer(step: OnboardingStep, permissions: SetupPermissions, modelState: ModelLoadState) -> Footer {
         let (primary, isEnabled): (Footer.Primary, Bool) = switch step {
-        case .permissions: permissions.needsReopen ? (.reopen, true) : (.next, permissions.allGranted)
+        // River reopens by itself when it needs to; the button offers it only when it couldn't.
+        case .permissions: permissions.needsReopen && permissions.reopenFailed ? (.reopen, true)
+            : (.next, permissions.allGranted && !permissions.needsReopen)
         case .model: (.next, modelState != .notChosen)
         case .shortcut, .startBy: (.next, true)
         case .tryIt: (.done, modelState == .ready)
@@ -224,9 +264,21 @@ enum SetupWizardPresentation {
                       showsSkip: step == .permissions && !(primary == .next && isEnabled))
     }
 
-    /// The line under the permissions once a grant needs River to reopen; nil otherwise.
-    static func reopenLine(_ permissions: SetupPermissions) -> String? {
-        guard permissions.needsReopen else { return nil }
-        return "River needs to reopen to use \(permissions.waitingForReopen.joined(separator: " and ")). Setup continues from here."
+    /// The note under the permissions, or nil for none. `pendingGrant` names the permission
+    /// whose Grant opened System Settings, until it is granted.
+    static func permissionsNote(_ permissions: SetupPermissions, pendingGrant: String?) -> String? {
+        if permissions.needsReopen {
+            let names = permissions.waitingForReopen.joined(separator: " and ")
+            return permissions.reopenFailed
+                ? "River couldn’t reopen by itself. Reopen River to use \(names); setup continues on this step."
+                : "\(names) is on. River is reopening to use it, and setup continues right here."
+        }
+        if let pendingGrant, permissions.permissions.contains(where: { $0.name == pendingGrant && $0.status != .granted }) {
+            return "System Settings is open on \(pendingGrant). Drag River from the panel beside it onto the list, or switch River on if it is already there. This step notices by itself."
+        }
+        if permissions.showsAskedIfNeeded, let needed = permissions.shown.first(where: { $0.askedOnlyIfNeeded && $0.status != .granted }) {
+            return "This Mac also needs \(needed.name) before River can hear your shortcut."
+        }
+        return nil
     }
 }

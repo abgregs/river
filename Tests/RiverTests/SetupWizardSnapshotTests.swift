@@ -1,0 +1,86 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import River
+
+/// Renders the setup wizard's window content and River's drag panel in Light and Dark to PNGs,
+/// for the side-by-side check against the wizard mock (round 7) and for PR screenshots.
+/// Env-gated like the other snapshots: the normal suite never writes files. The window's frame
+/// and shadow are macOS's and are not in the image.
+@Suite("Setup wizard snapshots", .enabled(if: ProcessInfo.processInfo.environment["RIVER_SNAPSHOT_DIR"] != nil))
+@MainActor
+struct SetupWizardSnapshotTests {
+    private struct Shot {
+        let name: String
+        var step: OnboardingStep = .permissions
+        var statuses: [CapabilityStatus]
+        var pending: String?
+        var showsInputMonitoring = false
+        /// Statuses applied after the opening ones, as a grant made with the wizard open.
+        var then: [CapabilityStatus]?
+    }
+
+    @Test("write each permissions state and each step, 2x, on light and dark appearance")
+    func writeSnapshots() throws {
+        let directory = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["RIVER_SNAPSHOT_DIR"]))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let shots = [
+            Shot(name: "permissions-none", statuses: [.denied, .denied, .denied]),
+            Shot(name: "permissions-microphone", statuses: [.granted, .denied, .denied]),
+            Shot(name: "permissions-system-settings-open", statuses: [.granted, .denied, .denied], pending: "Accessibility"),
+            Shot(name: "permissions-both", statuses: [.granted, .denied, .denied], then: [.granted, .granted, .granted]),
+            Shot(name: "permissions-input-monitoring-needed", statuses: [.granted, .granted, .denied], showsInputMonitoring: true),
+            Shot(name: "permissions-reopening", statuses: [.granted, .granted, .denied], showsInputMonitoring: true,
+                 then: [.granted, .granted, .granted]),
+            Shot(name: "model", step: .model, statuses: [.granted, .granted, .granted]),
+            Shot(name: "shortcut", step: .shortcut, statuses: [.granted, .granted, .granted]),
+            Shot(name: "start-by", step: .startBy, statuses: [.granted, .granted, .granted]),
+            Shot(name: "try-it", step: .tryIt, statuses: [.granted, .granted, .granted]),
+        ]
+        for shot in shots {
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                let model = makeModel(shot)
+                try write(SetupWizardView(model: model), size: Constants.wizardWindowSize, appearance: appearance,
+                          to: directory.appendingPathComponent("wizard-\(shot.name)-\(name).png"))
+            }
+        }
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            try write(SetupDragPanelView(permission: "Accessibility"), size: Constants.wizardDragPanelSize, appearance: appearance,
+                      to: directory.appendingPathComponent("wizard-drag-panel-\(name).png"))
+        }
+    }
+
+    private func makeModel(_ shot: Shot) -> SetupWizardModel {
+        let microphone = MicrophoneCapability()
+        microphone.setStatusForTesting(shot.statuses[0])
+        let accessibility = AccessibilityCapability()
+        accessibility.setStatusForTesting(shot.statuses[1])
+        let inputMonitoring = InputMonitoringCapability()
+        inputMonitoring.setStatusForTesting(shot.statuses[2])
+        let progress = OnboardingProgress(completedSteps: shot.step == .permissions ? [] : ["permissions"])
+        let model = SetupWizardModel(step: shot.step, progress: progress, appState: AppState(),
+                                     capabilities: [microphone, accessibility, inputMonitoring], actions: .init())
+        if shot.showsInputMonitoring {
+            let start = Date()
+            model.tick(now: start)
+            model.tick(now: start.addingTimeInterval(Constants.wizardAskIfNeededSeconds))
+        }
+        if let then = shot.then { model.apply(statuses: then) }
+        if let pending = shot.pending { model.setPendingGrantForTesting(pending) }
+        return model
+    }
+
+    private func write(_ view: some View, size: CGSize, appearance: NSAppearance.Name, to url: URL) throws {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: appearance)
+        let host = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
+        host.frame = NSRect(origin: .zero, size: size)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let data = try #require(rep.representation(using: .png, properties: [:]))
+        try data.write(to: url)
+    }
+}

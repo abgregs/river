@@ -49,7 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var onboarding: OnboardingCoordinator = {
         OnboardingCoordinator(
             capabilities: capabilities, settings: settings,
-            isModelDownloaded: { [unowned self] in self.transcription.store.isDownloaded($0) }
+            isModelDownloaded: { [unowned self] in self.transcription.store.isDownloaded($0) },
+            appState: appState,
+            wizardCapabilities: [microphone, accessibility, inputMonitoring],
+            showSettings: { [unowned self] in self.settingsWindow.show() }
         )
     }()
 

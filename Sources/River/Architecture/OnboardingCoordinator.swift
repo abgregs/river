@@ -4,23 +4,25 @@ import Foundation
 import SwiftUI
 import os
 
-/// Owns launch-UI orchestration: the onboarding gate, the window's construction
-/// and dismissal, and the runtime subscription that re-opens the window when a
-/// capability's status degrades (e.g., the user revokes Accessibility and a
-/// recheck flips its status from `.granted` to `.denied`). Keeps
-/// `AppDelegate` as the documented "thin lifecycle shell" by hosting the
-/// publisher subscriptions and `NSWindow` lifetime that would otherwise
-/// accumulate there.
+/// Owns launch-UI orchestration (planning 0040): the setup wizard's window while onboarding is
+/// incomplete, which it never closes before Done, and after that the Settings window, brought
+/// forward on Permissions whenever a capability's status degrades (e.g., the user revokes
+/// Accessibility and a recheck flips its status from `.granted` to `.denied`). Keeps
+/// `AppDelegate` as the documented "thin lifecycle shell" by hosting the publisher
+/// subscriptions and window lifetime that would otherwise accumulate there.
 ///
-/// It also owns the setup wizard's saved progress (planning 0040): the one writer of the
+/// It also owns the setup wizard's saved progress: the one writer of the
 /// `Settings.onboarding…` keys, which everything else reads as an `OnboardingProgress`.
 @MainActor
 final class OnboardingCoordinator {
     private let capabilities: [any Capability]
     private let settings: SettingsStore
     private let isModelDownloaded: @MainActor (String) -> Bool
+    private let appState: AppState
+    private let wizardCapabilities: [any Capability]
+    private let showSettings: @MainActor () -> Void
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
-    private var window: NSWindow?
+    private var wizard: SetupWizardWindowController?
     private var subscriptions = Set<AnyCancellable>()
     private var lastSeenStatus: [ObjectIdentifier: CapabilityStatus] = [:]
     // The model in use as last seen, nil while none is chosen, and whether the launch's own
@@ -29,12 +31,20 @@ final class OnboardingCoordinator {
     private var isFollowingModel = false
 
     /// `isModelDownloaded` answers whether a model's whole file set is on disk
-    /// (`ModelStore.isDownloaded`), for the existing-install rule.
+    /// (`ModelStore.isDownloaded`), for the existing-install rule. `wizardCapabilities` are the
+    /// same capabilities in the wizard's order, Microphone, Accessibility, Input Monitoring;
+    /// `showSettings` brings the Settings window forward, which opens on Permissions while one
+    /// is missing.
     init(capabilities: [any Capability], settings: SettingsStore,
-         isModelDownloaded: @escaping @MainActor (String) -> Bool) {
+         isModelDownloaded: @escaping @MainActor (String) -> Bool,
+         appState: AppState? = nil, wizardCapabilities: [any Capability]? = nil,
+         showSettings: @escaping @MainActor () -> Void = {}) {
         self.capabilities = capabilities
         self.settings = settings
         self.isModelDownloaded = isModelDownloaded
+        self.appState = appState ?? AppState()
+        self.wizardCapabilities = wizardCapabilities ?? capabilities
+        self.showSettings = showSettings
     }
 
     /// What the wizard has saved.
@@ -98,50 +108,64 @@ final class OnboardingCoordinator {
         settings.setValue(progress.chosenModel ?? "", for: Settings.onboardingModel)
     }
 
-    /// Opens the window if the capability set is incomplete; otherwise no-op.
-    /// Re-entrant: clicking through a partial grant and calling again finds the
-    /// remaining permission and re-opens.
+    /// At launch: the wizard while onboarding is incomplete, on the first step that waits for
+    /// the user; after it, Settings when a permission is missing (decision 8); otherwise nothing.
     func presentIfNeeded() {
-        guard OnboardingGate.shouldPresent(for: capabilities) else { return }
-        present()
+        if !progress.isComplete {
+            presentWizard()
+        } else if OnboardingGate.shouldPresent(for: capabilities) {
+            showSettings()
+        }
     }
 
-    // The runtime degradation hook. The `.granted → !.granted` transition is the
-    // one that matters: it's how a revoked permission reaches the user even
-    // after the launch-time gate let them through. A `.denied → .granted`
-    // transition is handled by the user re-clicking Refresh in the onboarding
-    // view itself, not by this coordinator.
+    // The runtime degradation hook. The `.granted → !.granted` transition is the one that
+    // matters: it's how a revoked permission reaches the user after setup let them through.
+    // During setup the wizard follows the permissions itself and goes back to Permissions.
     private func handleStatusChange(for capability: any Capability, newStatus: CapabilityStatus) {
         let key = ObjectIdentifier(capability)
         let previous = lastSeenStatus[key]
         lastSeenStatus[key] = newStatus
         guard previous == .granted, newStatus != .granted else { return }
-        logger.warning("\(capability.displayName, privacy: .public) regressed from granted to \(String(describing: newStatus), privacy: .public); re-opening onboarding.")
-        present()
+        logger.warning("\(capability.displayName, privacy: .public) regressed from granted to \(String(describing: newStatus), privacy: .public)")
+        if progress.isComplete {
+            showSettings()
+        } else {
+            presentWizard()
+        }
     }
 
-    private func present() {
-        if let existing = window {
-            activate(existing)
+    private func presentWizard() {
+        if let wizard {
+            activate(wizard.window)
             return
         }
-        let newWindow = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 420),
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: false
-        )
-        newWindow.title = "Welcome to River"
-        newWindow.contentViewController = NSHostingController(
-            rootView: OnboardingView(capabilities: capabilities) { [weak self] in
-                self?.dismiss()
-            }
-            .tint(Color(nsColor: Palette.accent))
-        )
-        newWindow.center()
-        newWindow.isReleasedWhenClosed = false
-        window = newWindow
-        activate(newWindow)
+        let progress = self.progress
+        let step = progress.stepWaitingForUser(permissionsGranted: !OnboardingGate.shouldPresent(for: capabilities),
+                                               modelState: appState.modelSelection.inUseState) ?? .permissions
+        var actions = SetupWizardModel.Actions()
+        actions.complete = { [weak self] step in self?.confirm(step) }
+        actions.finish = { [weak self] in self?.finish() }
+        actions.reopen = { AppRelaunch.relaunch() }
+        actions.quit = { NSApp.terminate(nil) }
+        let model = SetupWizardModel(step: step, progress: progress, appState: appState,
+                                     capabilities: wizardCapabilities, actions: actions)
+        let controller = SetupWizardWindowController(model: model)
+        wizard = controller
+        logger.info("Setup wizard opened on \(step.rawValue, privacy: .public)")
+        activate(controller.window)
+    }
+
+    private func confirm(_ step: OnboardingStep) {
+        save(progress.completing(step))
+        wizard?.model.progress = progress
+    }
+
+    // Done: onboarding is complete for good, and the wizard never comes back.
+    private func finish() {
+        save(progress.finishing())
+        wizard?.close()
+        wizard = nil
+        logger.info("Onboarding complete")
     }
 
     /// `LSUIElement` apps stay `.accessory` (no Dock icon). An accessory app can
@@ -153,10 +177,5 @@ final class OnboardingCoordinator {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
-    }
-
-    private func dismiss() {
-        window?.close()
-        window = nil
     }
 }

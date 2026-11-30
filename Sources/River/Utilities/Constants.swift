@@ -401,6 +401,33 @@ enum Constants {
     static let windowButtonInset: Double = 20
     static let windowButtonDimmedOpacity: Double = 0.16
 
+    // The setup wizard's window (planning 0040, The look): one fixed size, so the model table
+    // shows all six models and the window never changes shape between steps, with the steps
+    // down the left on the ground Settings' rail has (`settingsRailTintOpacity`).
+    static let wizardWindowSize = CGSize(width: 900, height: 600)
+    static let wizardRailWidth: Double = 236
+    // Where the left column's first line and the step's heading start, below the band that
+    // holds the window buttons (`settingsTitleBarHeight`). Settings pads its rail by 8 pt and
+    // centres a 16 pt line in a 28 pt row, 6 pt more, so in both windows the first label sits
+    // 26.5 pt below the buttons.
+    static let wizardFirstLineOffset: Double = 14
+    // A step's node, and the radius of a ring drawn in it: the status ring's drawing, enlarged
+    // until its 1.1 pt stroke is 2 pt and it fills the node as the other nodes' outlines do.
+    static let wizardNodeDiameter: Double = 22
+    static let wizardNodeRingRadius: Double = 9
+    static let wizardFooterHeight: Double = 60
+    // The permissions step (planning 0040, The permissions step): how often it rechecks while it
+    // is on screen, so a grant in System Settings shows within a second with no Refresh; how
+    // long the other permissions must stay granted before Input Monitoring gets a row of its
+    // own (macOS answers for it within a second of an Accessibility grant on macOS 27); and the
+    // moment that says why River reopens before it does.
+    static let wizardRecheckSeconds: Double = 1
+    static let wizardAskIfNeededSeconds: Double = 3
+    static let wizardReopenDelaySeconds: Double = 1.8
+    // River's drag panel beside System Settings: its size and its gap from that window.
+    static let wizardDragPanelSize = CGSize(width: 184, height: 168)
+    static let wizardDragPanelGap: Double = 12
+
     // The shortcut recorder (planning 0036; shortcut recorder study, rounds 4 to 8). While it
     // listens, the dot's halo widens to 2.75× and fades from 55 % over the first 70 % of each
     // 1.6 s. A save (Brisk timing) holds the new shortcut in red, then the dot fades as it

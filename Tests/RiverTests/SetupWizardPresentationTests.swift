@@ -8,14 +8,18 @@ struct SetupWizardPresentationTests {
     // progress, the permissions and the model, with no window.
     private typealias Presentation = SetupWizardPresentation
 
-    /// Microphone, Input Monitoring and Accessibility, `granted` of them granted in that order;
-    /// `atOpen` of them were already granted when the wizard opened.
-    private static func permissions(granted: Int, atOpen: Int = 0) -> SetupPermissions {
-        let names = [("Microphone", false), ("Input Monitoring", true), ("Accessibility", true)]
-        return SetupPermissions(permissions: names.enumerated().map { index, permission in
-            .init(name: permission.0, status: index < granted ? .granted : .denied, grantedAtOpen: index < atOpen,
-                  needsRelaunchAfterGrant: permission.1)
+    /// Microphone, Accessibility and Input Monitoring, `granted` of them granted in that order;
+    /// `atOpen` of them were already granted when the wizard opened. Input Monitoring is asked
+    /// for only if needed and shows as a row when `showsInputMonitoring`.
+    private static func permissions(granted: Int, atOpen: Int = 0, showsInputMonitoring: Bool = false) -> SetupPermissions {
+        let rows: [(String, Bool, Bool, Bool)] = [("Microphone", false, false, false), ("Accessibility", false, false, true),
+                                                  ("Input Monitoring", true, true, true)]
+        var permissions = SetupPermissions(permissions: rows.enumerated().map { index, row in
+            .init(name: row.0, usage: "Use.", status: index < granted ? .granted : .denied, grantedAtOpen: index < atOpen,
+                  needsRelaunchAfterGrant: row.1, askedOnlyIfNeeded: row.2, grantsInSystemSettings: row.3)
         })
+        permissions.showsAskedIfNeeded = showsInputMonitoring
+        return permissions
     }
 
     private static func facts(granted: Int = 3, atOpen: Int = 3, model: ModelLoadState = .notChosen,
@@ -39,20 +43,29 @@ struct SetupWizardPresentationTests {
 
     // Without this the user granting permissions one at a time in System Settings would see
     // no sign in the wizard that each grant was noticed.
-    @Test("the Permissions ring fills a third for each permission granted, and says how many")
-    func permissionsRingFillsInThirds() {
+    @Test("the Permissions ring fills by half for each of the two rows granted, and says how many")
+    func permissionsRingFillsInHalves() {
         let none = Self.step(.permissions, current: .permissions, facts: Self.facts(granted: 0, atOpen: 0))
         #expect(none.node == .current)
         #expect(none.detail == nil)
         let one = Self.step(.permissions, current: .permissions, facts: Self.facts(granted: 1, atOpen: 0))
-        #expect(one.node == .filling(1.0 / 3))
-        #expect(one.detail == "1 of 3 granted")
-        let two = Self.step(.permissions, current: .permissions, facts: Self.facts(granted: 2, atOpen: 0))
-        #expect(two.node == .filling(2.0 / 3))
-        #expect(two.detail == "2 of 3 granted")
+        #expect(one.node == .filling(0.5))
+        #expect(one.detail == "1 of 2 granted")
+        // On macOS 27 Input Monitoring turns granted with Accessibility, with no row of its own.
         let all = Self.step(.permissions, current: .permissions, facts: Self.facts(granted: 3, atOpen: 0))
         #expect(all.node == .filling(1))
-        #expect(all.detail == "All 3 granted")
+        #expect(all.detail == "All 2 granted")
+    }
+
+    // Without this a Mac that still needs Input Monitoring would show a full ring for a step
+    // that can't go on.
+    @Test("where Input Monitoring has its row, the ring counts three")
+    func ringCountsTheThirdRow() {
+        var facts = Self.facts(granted: 2, atOpen: 0)
+        facts.permissions.showsAskedIfNeeded = true
+        let step = Self.step(.permissions, current: .permissions, facts: facts)
+        #expect(step.node == .filling(2.0 / 3))
+        #expect(step.detail == "2 of 3 granted")
     }
 
     // Without this the step would look finished at the last grant, before the user confirmed
@@ -126,7 +139,7 @@ struct SetupWizardPresentationTests {
     // MARK: The footer
 
     // Without this the user could pass Permissions with River unable to hear the key or type.
-    @Test("Continue on Permissions waits for all three", arguments: [0, 1, 2])
+    @Test("Continue on Permissions waits for every permission, the one without a row too", arguments: [0, 1, 2])
     func continueWaitsForPermissions(granted: Int) {
         let footer = Self.footer(.permissions, granted: granted, atOpen: 0)
         #expect(footer.primary == .next)
@@ -135,38 +148,47 @@ struct SetupWizardPresentationTests {
         #expect(footer.showsSkip)
     }
 
-    // Without this the user would go on with a tap that was refused at launch: the dictation
-    // key would do nothing until they quit and reopened River by hand.
-    @Test("once all three are granted, a grant made since the wizard opened offers Reopen River")
-    func reopenAfterALateGrant() {
-        let late = Self.permissions(granted: 3, atOpen: 1)
-        #expect(late.needsReopen)
-        #expect(Presentation.reopenLine(late) == "River needs to reopen to use Input Monitoring and Accessibility. Setup continues from here.")
-        let footer = Self.footer(.permissions, granted: 3, atOpen: 1)
+    // Without this River would reopen after every Accessibility grant on macOS 27, where the
+    // grant works at once and Input Monitoring came with it.
+    @Test("Input Monitoring granted with Accessibility, with no row, needs no reopen")
+    func noReopenOnTheAccessibilityPath() {
+        let permissions = Self.permissions(granted: 3, atOpen: 0)
+        #expect(!permissions.needsReopen)
+        let footer = Self.footer(.permissions, granted: 3, atOpen: 0)
+        #expect(footer.primary == .next)
+        #expect(footer.isPrimaryEnabled)
+        #expect(Presentation.permissionsNote(permissions, pendingGrant: nil) == nil)
+    }
+
+    // Without this a tap made in the running River after an Input Monitoring grant would hear
+    // nothing, and the shortcut would do nothing until the user quit and reopened River.
+    @Test("an Input Monitoring grant from its own row reopens River by itself, and offers the button only if that fails")
+    func reopenAfterInputMonitoring() {
+        var permissions = Self.permissions(granted: 3, atOpen: 2, showsInputMonitoring: true)
+        #expect(permissions.needsReopen)
+        #expect(Presentation.permissionsNote(permissions, pendingGrant: nil)
+                == "Input Monitoring is on. River is reopening to use it, and setup continues right here.")
+        var footer = Presentation.footer(step: .permissions, permissions: permissions, modelState: .notChosen)
+        #expect(footer.primary == .next)
+        #expect(!footer.isPrimaryEnabled)
+
+        permissions.reopenFailed = true
+        footer = Presentation.footer(step: .permissions, permissions: permissions, modelState: .notChosen)
         #expect(footer.primary == .reopen)
         #expect(footer.isPrimaryEnabled)
 
-        // One reopen for all of them, not one after each grant.
-        let partWay = Self.permissions(granted: 2, atOpen: 0)
-        #expect(!partWay.needsReopen)
-        #expect(Presentation.reopenLine(partWay) == nil)
+        // After the reopen everything was granted at open: no second reopen.
+        #expect(!Self.permissions(granted: 3, atOpen: 3, showsInputMonitoring: true).needsReopen)
     }
 
-    // Without this River would ask to reopen after the Microphone prompt, which it uses at once,
-    // or again after the reopen itself.
-    @Test("a grant River already uses needs no reopen")
-    func noReopenWhenInUse() {
-        #expect(!Self.permissions(granted: 3, atOpen: 3).needsReopen)
-        let microphoneLate = SetupPermissions(permissions: Self.permissions(granted: 3, atOpen: 3).permissions.map {
-            var permission = $0
-            if !permission.needsRelaunchAfterGrant { permission.grantedAtOpen = false }
-            return permission
-        })
-        #expect(!microphoneLate.needsReopen)
-        let footer = Self.footer(.permissions)
-        #expect(footer.primary == .next)
-        #expect(footer.isPrimaryEnabled)
-        #expect(!footer.showsSkip)
+    // Without this the user would be left in System Settings with no word on what to do there.
+    @Test("a Grant that opened System Settings says what to do there until the permission is granted")
+    func noteWhileSystemSettingsIsOpen() {
+        let waiting = Self.permissions(granted: 1)
+        #expect(Presentation.permissionsNote(waiting, pendingGrant: "Accessibility")?.hasPrefix("System Settings is open on Accessibility.") == true)
+        #expect(Presentation.permissionsNote(Self.permissions(granted: 3), pendingGrant: "Accessibility") == nil)
+        let needed = Self.permissions(granted: 2, showsInputMonitoring: true)
+        #expect(Presentation.permissionsNote(needed, pendingGrant: nil) == "This Mac also needs Input Monitoring before River can hear your shortcut.")
     }
 
     // Without this the user could go on with no model, and reach a last step that can never finish.
@@ -196,9 +218,9 @@ struct SetupWizardPresentationTests {
     // launch can already use, and ask for a reopen it doesn't need, or skip one it does.
     @Test("a status update keeps what was granted when the wizard opened")
     func updatingKeepsTheOpeningGrants() {
-        let opened = Self.permissions(granted: 1, atOpen: 1)
+        let opened = Self.permissions(granted: 1, atOpen: 1, showsInputMonitoring: true)
         let updated = opened.updating([.granted, .granted, .granted])
         #expect(updated.grantedCount == 3)
-        #expect(updated.waitingForReopen == ["Input Monitoring", "Accessibility"])
+        #expect(updated.waitingForReopen == ["Input Monitoring"])
     }
 }
