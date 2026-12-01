@@ -76,7 +76,7 @@ private struct SetupPermissionRow: View {
                 .foregroundStyle(ink.opacity(0.86))
                 .accessibilityElement(children: .combine)
             } else {
-                Button("Grant…", action: grant)
+                Button("Grant", action: grant)
                     .buttonStyle(RiverBezelButtonStyle())
                     .accessibilityLabel("Grant \(permission.name)")
             }
