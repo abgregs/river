@@ -542,18 +542,17 @@ enum Constants {
     static let statusRingBreathSeconds: Double = 2.8
     static let statusRingBreathDepth: Double = 0.2
     static let statusRingReducedPulse: Double = 0.17
-    // Preparing's light: from rest at the top, up to a turn every `statusRingLightTurnSeconds`
-    // over `statusRingLightRampSeconds`. The closed arc hands over to it over the hand-off.
-    static let statusRingLightTurnSeconds: Double = 2.4
-    // The light's length, as a share of the ring, and its width, as a multiple of the ring's
-    // stroke, so it reads past the ring's edge (2026-12-01, round 3; was a third, at the stroke).
-    static let statusRingLightSpan: Double = 0.75
-    static let statusRingLightWidth: Double = 1.6
-    static let statusRingLightRampSeconds: Double = 0.8
+    // Preparing: the download's head carries on round the full ring from where the download
+    // left it, up to a lap every `statusRingPreparingLapSeconds` over
+    // `statusRingPreparingRampSeconds` (maintainer, 2026-12-01: steady laps read as waiting, the
+    // arc's fill as progress; was a wider light turning every 2.4 s).
+    static let statusRingPreparingLapSeconds: Double = 2
+    static let statusRingPreparingRampSeconds: Double = 0.8
+    // Under Reduce Motion, the download fades to preparing's pulse over this.
     static let statusRingHandOffSeconds: Double = 0.6
-    // Ready: the ring rises to done and the light fades, and the check is revealed after the delay.
+    // Ready: the ring rises to done and preparing's head fades, and the check is revealed after the delay.
     static let statusRingReadyRingSeconds: Double = 0.45
-    static let statusRingReadyLightOutSeconds: Double = 0.35
+    static let statusRingReadyHeadOutSeconds: Double = 0.35
     static let statusRingCheckDelaySeconds: Double = 0.15
     static let statusRingCheckSeconds: Double = 0.4
     // A failed load: the breath (or the light) settles, then the ring turns akane, then the

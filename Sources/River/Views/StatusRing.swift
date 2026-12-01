@@ -114,11 +114,9 @@ struct StatusRingFrame: Equatable {
         /// The arc that has arrived: from 12 o'clock to `fraction` of the way round, at `alpha`.
         case arc(fraction: Double, alpha: Double)
         /// The head: the last third of the arc to `fraction`, clear where it starts and `alpha`
-        /// at its end, where the data is landing.
+        /// at its end, where the data is landing. Past 1 it carries on round the closed ring,
+        /// as preparing's does.
         case head(fraction: Double, alpha: Double)
-        /// Preparing's light: `statusRingLightSpan` of the ring centred `angle` radians clockwise
-        /// from 12 o'clock, wider than the ring's stroke, clear at both ends and `alpha` at its middle.
-        case light(angle: Double, alpha: Double)
         /// Ready's check, in the ring's ink at done strength.
         case check(Reveal)
         /// A failed load's exclamation mark, in akane at done strength.
@@ -135,8 +133,8 @@ struct StatusRingFrame: Equatable {
     var akane: Double
 }
 
-/// The model's status ring (planning 0004): the arc fills with the real download fraction, a
-/// light turns round the ring while the model is prepared, a check is revealed when it is
+/// The model's status ring (planning 0004): the arc fills with the real download fraction, its
+/// head carries on round the full ring at a steady pace while the model is prepared, a check is revealed when it is
 /// ready, and the ring turns akane round an exclamation mark when it couldn't load. Drawn on the
 /// mark's 14 pt grid beside the recording indicator, and in Settings and the menu.
 /// Pure, so every moment is unit-tested; `StatusRingRenderer` draws a frame.
@@ -217,10 +215,10 @@ enum StatusRing {
         reduceMotion ? 0 : bump(cycle(t, Constants.statusRingBreathSeconds))
     }
 
-    /// Where preparing's light is, `tau` seconds after it set off: from rest at the top, up to a
-    /// turn every `statusRingLightTurnSeconds` over `statusRingLightRampSeconds`.
-    static func lightAngle(_ tau: Double) -> Double {
-        let w = 2 * .pi / Constants.statusRingLightTurnSeconds, ramp = Constants.statusRingLightRampSeconds
+    /// The laps preparing's head has run, `tau` seconds after it set off: from rest, up to a lap
+    /// every `statusRingPreparingLapSeconds` over `statusRingPreparingRampSeconds`.
+    static func preparingLaps(_ tau: Double) -> Double {
+        let w = 1 / Constants.statusRingPreparingLapSeconds, ramp = Constants.statusRingPreparingRampSeconds
         guard tau > 0 else { return 0 }
         return tau < ramp ? 0.5 * w * tau * tau / ramp : w * (tau - ramp / 2)
     }
@@ -242,22 +240,24 @@ enum StatusRing {
         }
         // A model ready with no preparing seen was prepared the moment it was ready.
         let prepared = min(ev.preparing, ev.ready)
-        let light = over(C.statusRingDone, C.statusRingUnderWay)
-        // Preparing's ring, `tau` in: the turning light, or under Reduce Motion a slow pulse.
+        // Where the download left the head as preparing began: a ring that appeared preparing
+        // starts closed, its head at the top.
+        let left = ev.base == nil ? 1 : (fraction(at: prepared, events: ev) ?? 1)
+        // Preparing's head, `tau` in: carrying on from where the download left it, the arc
+        // filling behind it until it passes the top.
+        func preparingHead(_ tau: Double) -> Double { left + preparingLaps(tau) }
+        // The download's breath, settling as preparing begins.
+        let settledBreath = breath(at: prepared, reduceMotion: rm) * (1 - tween(prepared, C.statusRingSettleSeconds))
+        // Under Reduce Motion nothing travels: preparing is the whole ring pulsing slowly.
         func preparingStrength(_ tau: Double) -> Double {
             rm ? C.statusRingUnderWay + C.statusRingReducedPulse * bump(cycle(tau, C.statusRingBreathSeconds)) : C.statusRingUnderWay
         }
-        func preparing(_ tau: Double) -> [StatusRingFrame.Mark] {
-            rm ? [.ring(alpha: preparingStrength(tau))]
-                : [.ring(alpha: C.statusRingUnderWay), .light(angle: lightAngle(tau), alpha: light)]
+        // The ring under the head: the arc to `fraction` at `strength` over the faint track.
+        func ring(_ fraction: Double, _ strength: Double) -> [StatusRingFrame.Mark] {
+            fraction >= 1 ? [.ring(alpha: strength)]
+                : [.ring(alpha: C.statusRingTrack), .arc(fraction: fraction, alpha: over(strength, C.statusRingTrack))]
         }
-        // The arc closing as preparing begins: what was still to come glides in, and the breath settles.
-        func closing() -> [StatusRingFrame.Mark] {
-            let q = min(1, (fraction(at: t, events: ev) ?? 0) + (1 - ev.target) * settle(t - prepared))
-            let breath = breath(at: prepared, reduceMotion: rm) * (1 - tween(prepared, C.statusRingSettleSeconds))
-            return download(q, breath: breath)
-        }
-        let handOff = ev.start == .downloading ? tween(prepared, C.statusRingHandOffSeconds) : 1
+        let handOff = rm && ev.start == .downloading ? tween(prepared, C.statusRingHandOffSeconds) : 1
         let sign = StatusRingFrame.Reveal(progress: tween(ev.failed + C.statusRingSignDelaySeconds, C.statusRingSignSeconds, .easeOut),
                                           wipes: !rm)
 
@@ -278,31 +278,44 @@ enum StatusRing {
                 return StatusRingFrame(layers: [layer(download(fraction(at: t, events: ev) ?? 0, breath: breath) + [.exclamation(sign)])],
                                        akane: akane)
             }
-            // After it: the light stops and fades, and the whole ring rises to the failed strength.
-            let tau = ev.failed - prepared, from = preparingStrength(tau)
-            var layers = [layer([.ring(alpha: from + (C.statusRingFailedRing - from) * akane)])]
-            if !rm { layers.append(layer([.light(angle: lightAngle(tau), alpha: light)], 1 - tween(ev.failed, C.statusRingSettleSeconds))) }
+            // After it: the head stops and fades, and the ring rises to the failed strength.
+            let tau = ev.failed - prepared, from = preparingStrength(tau), head = rm ? 1 : preparingHead(tau)
+            var layers = [layer(ring(head, from + (C.statusRingFailedRing - from) * akane))]
+            if !rm {
+                layers.append(layer([.head(fraction: head, alpha: over(C.statusRingDone, C.statusRingUnderWay))],
+                                    1 - tween(ev.failed, C.statusRingSettleSeconds)))
+            }
             layers.append(layer([.exclamation(sign)]))
             return StatusRingFrame(layers: layers, akane: akane)
         }
         if t >= ev.ready {
-            // The light spreads into the ring, which rises to done, and the check is revealed.
-            let from = preparingStrength(ev.ready - prepared)
+            // The head fades as the ring rises to done and closes, and the check is revealed.
+            let from = preparingStrength(ev.ready - prepared), rise = tween(ev.ready, C.statusRingReadyRingSeconds)
+            let reached = rm ? 1 : preparingHead(ev.ready - prepared)
+            let closed = reached >= 1 ? 1 : reached + (1 - reached) * settle(t - ev.ready)
             var layers: [StatusRingFrame.Layer] = []
-            if handOff < 1 { layers.append(layer(closing(), 1 - handOff)) }
-            layers.append(layer([.ring(alpha: from + (C.statusRingDone - from) * tween(ev.ready, C.statusRingReadyRingSeconds))]))
+            if handOff < 1 { layers.append(layer(download(left, breath: 0), 1 - handOff)) }
+            layers.append(layer(ring(closed, from + (C.statusRingDone - from) * rise)))
             if !rm {
-                layers.append(layer([.light(angle: lightAngle(t - prepared), alpha: light)],
-                                    1 - tween(ev.ready, C.statusRingReadyLightOutSeconds)))
+                layers.append(layer([.head(fraction: preparingHead(t - prepared), alpha: over(C.statusRingDone, C.statusRingUnderWay))],
+                                    1 - tween(ev.ready, C.statusRingReadyHeadOutSeconds)))
             }
             let check = tween(ev.ready + C.statusRingCheckDelaySeconds, C.statusRingCheckSeconds, .easeOut)
             layers.append(layer([.check(.init(progress: check, wipes: !rm))]))
             return StatusRingFrame(layers: layers, akane: 0)
         }
         if t >= prepared {
-            // The closed arc hands over to the turning light.
-            let picture = layer(preparing(t - prepared), handOff)
-            return StatusRingFrame(layers: handOff < 1 ? [layer(closing(), 1 - handOff), picture] : [picture], akane: 0)
+            if rm {
+                // The download fades to the pulsing ring.
+                let picture = layer([.ring(alpha: preparingStrength(t - prepared))], handOff)
+                return StatusRingFrame(layers: handOff < 1 ? [layer(download(left, breath: 0), 1 - handOff), picture] : [picture],
+                                       akane: 0)
+            }
+            // The head carries on round from where the download left it, its breath settling.
+            let head = preparingHead(t - prepared)
+            return StatusRingFrame(layers: [layer(ring(head, C.statusRingUnderWay) + [
+                .head(fraction: head, alpha: over(C.statusRingDone - C.statusRingBreathDepth * settledBreath, C.statusRingUnderWay)),
+            ])], akane: 0)
         }
         return StatusRingFrame(layers: [layer(download(fraction(at: t, events: ev) ?? 0, breath: breath(at: t, reduceMotion: rm)))],
                                akane: 0)
@@ -314,7 +327,7 @@ enum StatusRing {
         typealias C = Constants
         let head = C.statusRingDone - C.statusRingBreathDepth * breath
         return [.ring(alpha: C.statusRingTrack),
-                .arc(fraction: fraction, alpha: over(C.statusRingUnderWay, C.statusRingTrack)),
+                .arc(fraction: min(1, fraction), alpha: over(C.statusRingUnderWay, C.statusRingTrack)),
                 .head(fraction: fraction, alpha: over(head, C.statusRingUnderWay))]
     }
 
