@@ -123,9 +123,11 @@ final class SetupWizardModel {
     }
 
     /// The capabilities' statuses now, in `capabilities`' order. A permission lost on a later
-    /// step brings Permissions back: nothing after it works without all of them.
+    /// step brings Permissions back: nothing after it works without all of them. Once setup is
+    /// complete the wizard stays on All set, and the Settings window takes the lost permission,
+    /// as after setup it always does (decision 8).
     func apply(statuses: [CapabilityStatus]) {
-        if grants.apply(statuses: statuses) { show(.permissions) }
+        if grants.apply(statuses: statuses) && !progress.isComplete { show(.permissions) }
     }
 
     /// The wizard's clock (`PermissionGrants.tick`).
