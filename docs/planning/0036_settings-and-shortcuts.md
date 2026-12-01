@@ -9,6 +9,7 @@
 - **Pop-up menus are the system's.** Their highlight is the user's accent colour, as are the keyboard focus ring and selected text; only River's own controls are monochrome (maintainer, 2026-11-10). **Why:** AppKit draws its menus in the system's colours, and recolouring them means River drawing every item itself, which is the custom control Apple's guidelines warn against.
 - **It opens from "Settings…" in the menu bar menu** (⌘, while the menu is open, as today). One panel at a time; choosing "Settings…" again brings it forward.
 - **It makes River the active app while it is open**, as "Settings…" does today. Unlike the indicator's panel, it can become key, so the recorder receives key presses. **Why:** the recorder probe saw every key once the panel was key in an active app; a panel that leaves its app inactive was not tested, and settings need no such thing ([../research/shortcut-recorder.md](../research/shortcut-recorder.md), §2).
+- **Dialogs are River's own and centred** (maintainer, 2026-12-01): an icon, the title, the line and the buttons in one centred column, Cancel first, as a sheet on the window (`RiverAlert`). **Why:** this replaces AppKit's alert, which lays its contents out from the left with no way to centre them.
 - Labels are sentence case and name what the user controls. A toggle describes its on state.
 - A shortcut row is named for the action its keys perform, in the imperative: Dictate, Paste last transcription, Cancel recording (maintainer, 2026-11-13). **Why:** the rows read as one list of actions in one tense.
 

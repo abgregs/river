@@ -29,7 +29,7 @@ struct ModelSectionView: View {
     @State private var modelsSize: Int64?
     @State private var hoveredRow: String?
     @FocusState private var focusedRow: String?
-    @State private var failedDelete: FailedDelete?
+    @State private var alert: RiverAlert?
     @Environment(\.colorScheme) private var colorScheme
 
     init(appState: AppState, store: ModelStore, selectModel: @escaping (String) -> Void,
@@ -43,7 +43,6 @@ struct ModelSectionView: View {
         _hoveredRow = State(initialValue: hoveredRow)
     }
 
-    private struct FailedDelete { let model: ModelOption; let message: String }
 
     private let models = Constants.curatedModels
     private var isSetup: Bool { suggested != nil }
@@ -98,12 +97,8 @@ struct ModelSectionView: View {
             }
         }
         .padding(.top, 8)
-        .alert(failedDelete.map { "Couldn’t delete \($0.model.label)" } ?? "",
-               isPresented: Binding(get: { failedDelete != nil }, set: { if !$0 { failedDelete = nil } }),
-               presenting: failedDelete) { _ in
-            Button("OK") {}
-        } message: { failed in
-            Text(failed.message)
+        .sheet(item: $alert) { shown in
+            RiverAlertView(alert: shown) { alert = nil }
         }
     }
 
@@ -295,37 +290,24 @@ struct ModelSectionView: View {
         }
     }
 
-    // The confirmation is AppKit's alert, not SwiftUI's, because only AppKit's takes an icon:
-    // the trash, where macOS would show River's own icon and read as deleting River (maintainer,
-    // 2026-11-19). It is a sheet on the Settings window.
+    // The confirmation shows the trash, where a system alert would show River's own icon and
+    // read as deleting River (maintainer, 2026-11-19), centred as every River dialog is
+    // (`RiverAlert`). Return never deletes: Delete model takes no key, and Cancel keeps Escape.
     private func confirmDelete(_ model: ModelOption) {
         let freed = store.spaceFreed(byDeleting: model.name)
-        let alert = NSAlert()
-        alert.messageText = "Delete \(model.label)?"
-        alert.informativeText = "This frees \(ModelCatalogue.formattedSize(bytes: freed)). You can download it again later."
-        let config = NSImage.SymbolConfiguration(pointSize: 44, weight: .regular)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.labelColor]))
-        alert.icon = NSImage(systemSymbolName: "trash", accessibilityDescription: "Delete")?.withSymbolConfiguration(config)
-        // Return never deletes: Delete model takes no key, and Cancel keeps Escape.
-        let deleteButton = alert.addButton(withTitle: "Delete model")
-        deleteButton.hasDestructiveAction = true
-        deleteButton.keyEquivalent = ""
-        alert.addButton(withTitle: "Cancel")
-        let handle = { (response: NSApplication.ModalResponse) in
-            if response == .alertFirstButtonReturn { delete(model) }
-        }
-        if let window = NSApp.keyWindow {
-            alert.beginSheetModal(for: window, completionHandler: handle)
-        } else {
-            handle(alert.runModal())
-        }
+        alert = RiverAlert(symbol: "trash", title: "Delete \(model.label)?",
+                           message: "This frees \(ModelCatalogue.formattedSize(bytes: freed)). You can download it again later.",
+                           actions: [.init(title: "Cancel", role: .cancel),
+                                     .init(title: "Delete model", role: .destructive) { delete(model) }])
     }
 
     private func delete(_ model: ModelOption) {
         do {
             try deleteModel(model.name)
         } catch {
-            failedDelete = FailedDelete(model: model, message: LogRedaction.redactUserPaths(error.localizedDescription))
+            alert = RiverAlert(symbol: "exclamationmark.triangle", title: "Couldn’t delete \(model.label)",
+                               message: LogRedaction.redactUserPaths(error.localizedDescription),
+                               actions: [.init(title: "OK", role: .confirm)])
         }
         refreshDownloaded()
     }
