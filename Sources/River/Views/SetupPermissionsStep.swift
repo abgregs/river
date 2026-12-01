@@ -62,8 +62,9 @@ private struct SetupPermissionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(permission.name)
                     .fontWeight(.medium)
-                // A status River couldn't read is never shown as granted; it says so instead.
-                Text(permission.status == .unknown ? "\(permission.usage) River couldn’t confirm this one." : permission.usage)
+                // The same line whatever the status: what River uses the permission for. A status
+                // River couldn't read is never shown as granted; its row offers Grant.
+                Text(permission.usage)
                     .font(.system(size: 11))
                     .foregroundStyle(ink.secondary)
             }

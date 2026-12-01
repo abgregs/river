@@ -79,7 +79,7 @@ The mapping functions are `static` and `internal` so tests pin them deterministi
 
 A `Capability.status` of `.unknown` is the structural answer to "I'm not sure if Accessibility is really granted." It is never lowered to `.granted` by checking a different permission. **Why:** the previous-generation design's `checkAccessibility()` fell back to `checkInputMonitoring()` when the AX check was unreliable for unsigned dev builds. The result: onboarding showed a green checkmark for Accessibility while the actual paste action silently failed. The single hardest bug to diagnose in this app's lineage. `.unknown` makes the gap visible.
 
-When `.unknown` is the answer, the capability's `recheck()` re-queries the most authoritative status API available (see *Status detection* above) and updates `status`. UI shows `.unknown` distinctly from `.denied`: the setup wizard's Permissions step adds "River couldn't confirm this one." after the row's use (`SetupPermissionsStep`).
+When `.unknown` is the answer, the capability's `recheck()` re-queries the most authoritative status API available (see *Status detection* above) and updates `status`. UI never shows `.unknown` as granted: the permission rows (`PermissionRows`) offer Grant for it, as for `.denied`, under the same line of use. **Why:** this replaces a note, "River couldn't confirm this one.", added for `.unknown`: Microphone reads `.unknown` before River has asked for it, so every new user saw the note on Microphone (maintainer, 2026-12-01).
 
 ## How managers consume capabilities
 

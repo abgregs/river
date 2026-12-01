@@ -30,7 +30,8 @@ struct SetupWizardSnapshotTests {
         let directory = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["RIVER_SNAPSHOT_DIR"]))
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let shots = [
-            Shot(name: "permissions-none", statuses: [.denied, .denied, .denied]),
+            // As a first run reads them: Microphone not yet asked (`.unknown`), the others off.
+            Shot(name: "permissions-none", statuses: [.unknown, .denied, .denied]),
             Shot(name: "permissions-microphone", statuses: [.granted, .denied, .denied]),
             Shot(name: "permissions-system-settings-open", statuses: [.granted, .denied, .denied], pending: "Accessibility"),
             Shot(name: "permissions-both", statuses: [.granted, .denied, .denied], then: [.granted, .granted, .granted]),
