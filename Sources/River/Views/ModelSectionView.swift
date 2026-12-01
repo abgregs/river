@@ -458,9 +458,10 @@ private struct ModelPhaseStatus: View {
     }
 }
 
-/// A model's load in Settings (planning 0004): the status ring at 12 pt, animated as it is
-/// in the indicator's place and in its label's colour (akane for a failure), and its words; the
-/// percentage counts with the arc. A load that starts again starts the ring again. The setup
+/// A model's load in Settings (planning 0004): the status ring at `statusGlyphSize`, animated as
+/// it is in the indicator's place and in its label's colour (akane for a failure), and its words;
+/// the percentage counts with the arc. Ready is the ring closed on its check, as it is beside
+/// the indicator; a model row's In use takes the plain check instead. A load that starts again starts the ring again. The setup
 /// wizard's Try it step shows its ring while the trial waits for the model.
 struct ModelStatusLabel: View {
     let model: String
@@ -489,7 +490,7 @@ struct ModelStatusLabel: View {
             let frame = cycle.map { StatusRing.frame(at: $0.time(at: context.date), events: $0.events, reduceMotion: reduceMotion) }
                 ?? StatusRing.frame(at: 0, events: StatusRingEvents(appearing: phase, fraction: fraction), reduceMotion: reduceMotion)
             HStack(spacing: 6) {
-                StatusRingGlyph(frame: frame, size: 12, ink: Palette.HUD.for(colorScheme).text)
+                StatusRingGlyph(frame: frame, size: Constants.statusGlyphSize, ink: Palette.HUD.for(colorScheme).text)
                     .opacity(phase == .failed ? 1 : Constants.hudSecondaryTextOpacity)
                 if showsWords { words(frame) }
             }
@@ -547,7 +548,7 @@ private struct ModelRowAction: View {
             switch status {
             case .inUse:
                 HStack(spacing: 4) {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .medium))
+                    Image(systemName: "checkmark").font(.system(size: Constants.statusCheckSize, weight: .medium))
                     Text(inUseWord).fontWeight(.medium)
                 }
                 .foregroundStyle(ink.color)

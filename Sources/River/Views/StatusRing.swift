@@ -116,8 +116,8 @@ struct StatusRingFrame: Equatable {
         /// The head: the last third of the arc to `fraction`, clear where it starts and `alpha`
         /// at its end, where the data is landing.
         case head(fraction: Double, alpha: Double)
-        /// Preparing's light: a third of the ring centred `angle` radians clockwise from 12
-        /// o'clock, clear at both ends and `alpha` at its middle.
+        /// Preparing's light: `statusRingLightSpan` of the ring centred `angle` radians clockwise
+        /// from 12 o'clock, wider than the ring's stroke, clear at both ends and `alpha` at its middle.
         case light(angle: Double, alpha: Double)
         /// Ready's check, in the ring's ink at done strength.
         case check(Reveal)

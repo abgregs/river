@@ -516,6 +516,12 @@ enum Constants {
     static let kawaReducedFadeSeconds: Double = 0.2
 
     // The model's status ring (planning 0004), on the mark's 14 pt grid. `StatusRing` reads them.
+    // Beside a line of text, in Settings, the setup wizard, the status row and the menu, the grid
+    // is drawn 18.5 pt, so the ring's circle is about 13 pt across (2026-12-01, round 2).
+    static let statusGlyphSize: Double = 18.5
+    // A model row's In use (Ready in the setup wizard): the plain check beside its word, at the
+    // ring's circle's size (2026-12-01, round 4; was 11 pt).
+    static let statusCheckSize: Double = 13
     static let statusRingRadius: Double = 4.9
     static let statusRingStroke: Double = 1.1
     // Strengths, as opacity of the ring's colour: the track still to come, the arc that has
@@ -539,6 +545,10 @@ enum Constants {
     // Preparing's light: from rest at the top, up to a turn every `statusRingLightTurnSeconds`
     // over `statusRingLightRampSeconds`. The closed arc hands over to it over the hand-off.
     static let statusRingLightTurnSeconds: Double = 2.4
+    // The light's length, as a share of the ring, and its width, as a multiple of the ring's
+    // stroke, so it reads past the ring's edge (2026-12-01, round 3; was a third, at the stroke).
+    static let statusRingLightSpan: Double = 0.75
+    static let statusRingLightWidth: Double = 1.6
     static let statusRingLightRampSeconds: Double = 0.8
     static let statusRingHandOffSeconds: Double = 0.6
     // Ready: the ring rises to done and the light fades, and the check is revealed after the delay.
@@ -568,12 +578,12 @@ enum Constants {
     // comes in; the two overlap. 0.1 s read as jarring on device (maintainer, 2026-11-25: "closer
     // to a half second").
     static let statusInterruptedFadeSeconds: Double = 0.5
-    // The row (maintainer, size B, 2026-11-24): the glyph inset 6 pt in a 26 pt tile with a hairline
-    // on its edge, the tile padded 5 pt inside the surface, so the row is 36 pt tall and its corner,
+    // The row (maintainer, size B, 2026-11-24): the glyph (`statusGlyphSize`) inset 3.75 pt in a
+    // 26 pt tile with a hairline on its edge, the tile padded 5 pt inside the surface, so the row is 36 pt tall and its corner,
     // the tile's plus the padding, is 11 pt, the mark's panel's. The words 10 pt after the tile, at
     // 13 pt, the detail 6 pt after them, 14 pt to the end.
-    static let statusRowGlyphInset: Double = 6
-    static let statusRowTile: Double = StatusRing.grid + 2 * statusRowGlyphInset
+    static let statusRowGlyphInset: Double = 3.75
+    static let statusRowTile: Double = statusGlyphSize + 2 * statusRowGlyphInset
     static let statusRowPadding: Double = 5
     static let statusRowHeight: Double = statusRowTile + 2 * statusRowPadding
     static let statusRowTileRadius: Double = 6
@@ -703,7 +713,7 @@ enum Constants {
     // The model's status ring (planning 0004): its 14 pt grid drawn this size, centred in the
     // menu bar glyph's box, and beside the menu's status line, as the study draws them.
     static let menuBarRingSize: Double = 16
-    static let menuStatusRingSize: Double = 12
+    static let menuStatusRingSize: Double = statusGlyphSize
 
     // App icon: 川 in ink on a deep charcoal squircle (maintainer, 2026-10-29; ground darkened
     // 2026-11-19, docs/design/kawa-identity.md), drawn on Apple's 1024 grid where the

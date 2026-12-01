@@ -85,6 +85,14 @@ Decided by the maintainer over three design rounds (2026-11-24); where they diff
 - **One status for text River couldn't type** (maintainer, 2026-11-27): "Couldn't paste", led by the failure's mark, then the Paste last shortcut ("⌃⌥V pastes it"), or "Copy it from the menu" when the shortcut doesn't work. It shows when the app dictated into left the front and when no text field took the text; River holds the text for Paste last either way. **Why:** this replaces "App switched" with its held sheet, and "Couldn't paste" followed by "Click into a text field". River can't yet tell the causes apart (another app, a selected file, no cursor), so one generic title covers them; the failure's mark says something went wrong and the user has to act; and the shortcut says how, without a trip to the menu.
 - **No notices in the floating UI.** The message rectangle is gone; the mid-recording notice stays a menu line, and Settings turns off Start by during a dictation, as it already did the shortcut rows ([../requirements/activation-key-and-mode.md](../requirements/activation-key-and-mode.md), Live apply).
 
+## Update (2026-12-01): one size beside text, and a longer light
+
+Decided on four rounds of before-and-after renders (maintainer, 2026-12-01; the round pages stay private artifacts, round 4: https://claude.ai/artifact/WW7p8Ebbc3dZkEtYJ5J8EN).
+
+- **One ring size beside text.** Settings' Model section, the setup wizard's Model step and Try it, the status row and the menu's status line draw the ring's 14 pt grid at `Constants.statusGlyphSize`, 18.5 pt, so its circle is about 13 pt across (it was 12 pt, 8.4 pt across, and 14 pt in the status row). The status row keeps size B: the ring sits in the same 26 pt tile, 3.75 pt in. **Why:** the rings beside text read smaller than the checks beside them, and the maintainer asked for the iconography to match.
+- **Checks.** A model row's In use (Ready in the wizard) is the plain check at 13 pt (`Constants.statusCheckSize`, was 11). The block at the top of the Model section keeps the ring closed on its check, at the new size. Permissions' Granted stays 11 pt. Unchanged: the menu bar icon and the wizard's step column.
+- **The light.** Preparing's light covers three-quarters of the ring (`statusRingLightSpan`, was a third) and is 1.6 times the ring's stroke (`statusRingLightWidth`, was the stroke), with the same fade and strengths. Its gradient follows the arc, since one across the light's ends folds back past half the ring.
+
 ## Related
 
 - [../architecture/app-state-and-menu-bar.md](../architecture/app-state-and-menu-bar.md) — the status surface this extends

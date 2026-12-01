@@ -55,13 +55,18 @@ enum StatusRingRenderer {
                 startPoint: point(StatusRing.point(at: start)), endPoint: point(StatusRing.point(at: end)))
             context.stroke(path(StatusRing.arc(from: start, to: end)), with: shading, style: round)
         case .light(let angle, let alpha):
-            let half = Double.pi / 3, soft = 0.22 * alpha
-            let stops: [Gradient.Stop] = [(0, 0), (0.3, soft), (0.5, alpha), (0.7, soft), (1, 0)].map {
-                .init(color: color(ring, $0.1), location: $0.0)
-            }
-            let shading = GraphicsContext.Shading.linearGradient(
-                Gradient(stops: stops), startPoint: point(StatusRing.point(at: angle - half)), endPoint: point(StatusRing.point(at: angle + half)))
-            context.stroke(path(StatusRing.arc(from: angle - half, to: angle + half)), with: shading, lineWidth: width)
+            // An angular gradient round the ring's centre, so the fade follows the arc at any
+            // length; a gradient across the chord folds back once the light passes half the ring.
+            // Its stops are shares of the light, laid on the circle from the light's start.
+            let span = Constants.statusRingLightSpan, half = Double.pi * span, soft = 0.22 * alpha
+            let stops: [Gradient.Stop] = ([(0, 0), (0.3, soft), (0.5, alpha), (0.7, soft), (1, 0)].map {
+                .init(color: color(ring, $0.1), location: $0.0 * span)
+            }) + [.init(color: color(ring, 0), location: 1)]
+            // Angles here run clockwise from 12 o'clock; the gradient's run clockwise from 3.
+            let shading = GraphicsContext.Shading.conicGradient(
+                Gradient(stops: stops), center: point(StatusRing.center), angle: .radians(angle - half - .pi / 2))
+            context.stroke(path(StatusRing.arc(from: angle - half, to: angle + half)), with: shading,
+                           lineWidth: width * Constants.statusRingLightWidth)
         case .check(let reveal):
             draw(reveal, alongX: true, range: StatusRing.checkReveal, in: &context, scale: scale) { layer in
                 layer.stroke(path(StatusRing.check), with: .color(color(ink, Constants.statusRingDone)), style: round)
