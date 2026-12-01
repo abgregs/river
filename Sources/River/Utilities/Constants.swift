@@ -444,14 +444,14 @@ enum Constants {
     static let wizardOpeningDecaySeconds: Double = 1.6
     static let wizardOpeningRingEndSeconds: ClosedRange<Double> = 2.4...3.7
     // Its pace, in seconds from the window opening: the mark fades in, holds, and fades out
-    // evenly with the ring; the field is still for a moment; then the first step fades in, and
-    // the opening ends. Under Reduce Motion, no drop: the mark fades in, holds and fades out.
+    // evenly with the ring; the first step fades in as soon as the mark has gone, over the ring's
+    // last fade, and the opening ends (maintainer, 2026-12-01: no still moment between them). Under Reduce Motion, no drop: the mark fades in, holds and fades out.
     // A launch that resumes setup fades its step in instead.
     static let wizardOpeningMarkInSeconds: Double = 0.35
     static let wizardOpeningMarkFadeSeconds: ClosedRange<Double> = 1.0...3.9
-    static let wizardOpeningRevealAtSeconds: Double = 4.5
+    static let wizardOpeningRevealAtSeconds: Double = 4.0
     static let wizardOpeningRevealSeconds: Double = 0.7
-    static let wizardOpeningEndSeconds: Double = 5.2
+    static let wizardOpeningEndSeconds: Double = 4.7
     static let wizardOpeningStillMarkInSeconds: Double = 0.2
     static let wizardOpeningStillMarkFadeSeconds: ClosedRange<Double> = 1.2...1.4
     static let wizardOpeningStillRevealAtSeconds: Double = 1.5

@@ -45,15 +45,16 @@ struct SetupOpeningTests {
                                   anyPermissionGranted: true) == .fade)
     }
 
-    // Without this the first step could fade in over the mark or a moving ring, which the
-    // look rules out: the field is still for a moment first.
-    @Test("the first step fades in only once the mark has gone and the ring has died",
+    // Without this the first step could fade in over the mark, or wait on an empty field after
+    // the water, which read as a pause between two moments (maintainer, 2026-12-01): it comes in
+    // once the mark has gone, while the ring's last fade finishes.
+    @Test("the first step fades in once the mark has gone, before the ring has finished",
           arguments: [SetupOpening.Pace.water, .still])
-    func revealComesAfterTheWater(pace: SetupOpening.Pace) {
+    func revealFollowsTheMark(pace: SetupOpening.Pace) {
         #expect(pace.revealAt > pace.markFade.upperBound)
         #expect(pace.markOpacity(at: pace.revealAt) == 0)
         if pace.ripples {
-            #expect(pace.revealAt > Constants.wizardOpeningDropSeconds + Constants.wizardOpeningRingEndSeconds.upperBound)
+            #expect(pace.revealAt <= Constants.wizardOpeningDropSeconds + Constants.wizardOpeningRingEndSeconds.upperBound)
         }
         #expect(pace.end >= pace.revealAt + pace.revealSeconds)
     }
