@@ -29,7 +29,7 @@ struct SettingsWindowSnapshotTests {
         let transcription = TranscriptionManager.withFake(loader)
         transcription.setModelLoadStateForTesting(.ready)
         appState.bind(transcription: transcription)
-        let model = SettingsWindowModel(appState: appState, capabilities: [microphone, inputMonitoring, accessibility],
+        let model = SettingsWindowModel(appState: appState, capabilities: [microphone, accessibility, inputMonitoring],
                                         updater: UpdaterManager(), shortcutHooks: { _ in .inert }, selectModel: { _ in },
                                         deleteModel: { _ in }, modelStore: transcription.store)
         model.permissionMissing = true

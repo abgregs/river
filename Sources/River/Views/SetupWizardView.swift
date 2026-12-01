@@ -23,15 +23,15 @@ final class SetupWizardModel {
     private(set) var step: OnboardingStep
     /// The saved progress; the coordinator sets it again after each save.
     var progress: OnboardingProgress
-    private(set) var permissions: SetupPermissions
-    /// The permission whose Grant opened System Settings, until it is granted or the step
-    /// changes: what the drag panel is shown for.
-    private(set) var pendingGrant: String? {
-        didSet { if pendingGrant != oldValue { onPendingGrant(pendingGrant) } }
-    }
+    /// The Permissions step's rows and their Grant buttons, as Settings' Permissions section has
+    /// them.
+    @ObservationIgnored let grants: PermissionGrants
+    var permissions: SetupPermissions { grants.permissions }
+    /// The permission whose Grant opened System Settings: what the drag panel is shown for.
+    var pendingGrant: String? { grants.pendingGrant }
     @ObservationIgnored let appState: AppState
     /// In the wizard's order: Microphone, Accessibility, Input Monitoring.
-    @ObservationIgnored let capabilities: [any Capability]
+    var capabilities: [any Capability] { grants.capabilities }
     /// The models on this Mac, which the Model step's table reads.
     @ObservationIgnored let modelStore: ModelStore
     /// The Dictation shortcut step's recorder, with the hooks Settings' Dictate row has.
@@ -39,10 +39,6 @@ final class SetupWizardModel {
     /// How the content appears when the window opens: the opening once, on the first open.
     @ObservationIgnored let opening: SetupOpening.Kind
     @ObservationIgnored private let actions: Actions
-    /// Shows the drag panel for the permission named, or hides it for nil. Set by the window.
-    @ObservationIgnored var onPendingGrant: (String?) -> Void = { _ in }
-    @ObservationIgnored private var waitingSince: Date?
-    @ObservationIgnored private var reopenTask: Task<Void, Never>?
 
     init(step: OnboardingStep, progress: OnboardingProgress, appState: AppState, capabilities: [any Capability],
          actions: Actions, modelStore: ModelStore = ModelStore(),
@@ -51,18 +47,17 @@ final class SetupWizardModel {
         self.opening = opening
         self.progress = progress
         self.appState = appState
-        self.capabilities = capabilities
+        grants = PermissionGrants(capabilities: capabilities, place: .setup, reopen: actions.reopen)
         self.actions = actions
         self.modelStore = modelStore
         self.dictationRecorder = dictationRecorder ?? ShortcutRecorderModel(row: .dictate, hooks: .inert)
-        permissions = SetupPermissions(opening: capabilities)
     }
 
     var footer: SetupWizardPresentation.Footer {
         SetupWizardPresentation.footer(step: step, permissions: permissions, modelState: appState.modelSelection.inUseState)
     }
 
-    var permissionsNote: String? { SetupWizardPresentation.permissionsNote(permissions, pendingGrant: pendingGrant) }
+    var permissionsNote: String? { grants.note }
 
     /// The steps column, with the shortcut and the mode as saved now.
     func steps(shortcut: Shortcut, mode: ActivationMode) -> [SetupWizardPresentation.Step] {
@@ -85,7 +80,7 @@ final class SetupWizardModel {
             actions.complete(step)
             if let next = step.next { show(next) }
         case .reopen:
-            if !actions.reopen() { permissions.reopenFailed = true }
+            grants.reopenByHand()
         case .done:
             actions.finish()
         }
@@ -116,56 +111,30 @@ final class SetupWizardModel {
         return SetupWizardPresentation.modelNote(state: selection.inUseState, label: label)
     }
 
-    /// A row's Grant: Microphone's shows the system's dialog; the others open System Settings
-    /// on their list, with River's drag panel beside it.
+    /// A row's Grant (`PermissionGrants.grant`).
     func grant(_ index: Int) {
-        guard capabilities.indices.contains(index), permissions.permissions.indices.contains(index) else { return }
-        let capability = capabilities[index]
-        Task { await capability.requestGrant() }
-        if permissions.permissions[index].grantsInSystemSettings { pendingGrant = permissions.permissions[index].name }
+        grants.grant(index)
     }
 
     /// The capabilities' statuses now, in `capabilities`' order. A permission lost on a later
-    /// step brings Permissions back: nothing after it works without all of them. Once every
-    /// permission is granted and one needs River to reopen, River reopens by itself after a
-    /// moment that shows why.
+    /// step brings Permissions back: nothing after it works without all of them.
     func apply(statuses: [CapabilityStatus]) {
-        let wereGranted = permissions.allGranted
-        permissions = permissions.updating(statuses)
-        if wereGranted && !permissions.allGranted { show(.permissions) }
-        if let pendingGrant, permissions.permissions.contains(where: { $0.name == pendingGrant && $0.status == .granted }) {
-            self.pendingGrant = nil
-        }
-        if permissions.needsReopen, !permissions.reopenFailed, reopenTask == nil {
-            pendingGrant = nil
-            reopenTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(Constants.wizardReopenDelaySeconds))
-                guard let self, !Task.isCancelled, self.permissions.needsReopen else { return }
-                if !self.actions.reopen() { self.permissions.reopenFailed = true }
-            }
-        }
+        if grants.apply(statuses: statuses) { show(.permissions) }
     }
 
-    /// The wizard's clock, about once a second: a permission asked for only if needed shows
-    /// once the others have stayed granted without it for a while.
+    /// The wizard's clock (`PermissionGrants.tick`).
     func tick(now: Date = Date()) {
-        guard permissions.waitsOnAskedIfNeeded, !permissions.showsAskedIfNeeded else {
-            waitingSince = nil
-            return
-        }
-        let since = waitingSince ?? now
-        waitingSince = since
-        if now.timeIntervalSince(since) >= Constants.wizardAskIfNeededSeconds { permissions.showsAskedIfNeeded = true }
+        grants.tick(now: now)
     }
 
     // internal for testability — the snapshots show a Grant's note without opening System Settings.
     func setPendingGrantForTesting(_ permission: String?) {
-        pendingGrant = permission
+        grants.setPendingGrantForTesting(permission)
     }
 
     private func show(_ next: OnboardingStep) {
         step = next
-        if next != .permissions { pendingGrant = nil }
+        if next != .permissions { grants.endPendingGrant() }
     }
 }
 

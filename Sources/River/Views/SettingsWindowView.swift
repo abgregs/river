@@ -12,6 +12,8 @@ final class SettingsWindowModel {
     var permissionMissing = false
     @ObservationIgnored let appState: AppState
     @ObservationIgnored let capabilities: [any Capability]
+    /// The Permissions section's rows and their Grant buttons, as the setup wizard has them.
+    @ObservationIgnored let grants: PermissionGrants
     @ObservationIgnored let updater: UpdaterManager
     @ObservationIgnored let selectModel: (String) -> Void
     @ObservationIgnored let deleteModel: (String) throws -> Void
@@ -24,9 +26,10 @@ final class SettingsWindowModel {
 
     init(appState: AppState, capabilities: [any Capability], updater: UpdaterManager,
          shortcutHooks: (RiverShortcut) -> ShortcutRecorderHooks, selectModel: @escaping (String) -> Void,
-         deleteModel: @escaping (String) throws -> Void, modelStore: ModelStore) {
+         deleteModel: @escaping (String) throws -> Void, modelStore: ModelStore, reopen: @escaping () -> Bool = { false }) {
         self.appState = appState
         self.capabilities = capabilities
+        grants = PermissionGrants(capabilities: capabilities, place: .settings, reopen: reopen)
         self.updater = updater
         self.selectModel = selectModel
         self.deleteModel = deleteModel
@@ -85,7 +88,7 @@ struct SettingsWindowView: View {
             case .model: ModelSectionView(appState: model.appState, store: model.modelStore, selectModel: model.selectModel,
                                           deleteModel: model.deleteModel)
             case .general: GeneralPane(updater: model.updater)
-            case .permissions: PermissionsPane(capabilities: model.capabilities)
+            case .permissions: PermissionRows(grants: model.grants)
             }
         }
         .padding(.top, Constants.settingsTitleBarHeight + 12)
@@ -429,45 +432,3 @@ private struct GeneralPane: View {
     }
 }
 
-private struct PermissionsPane: View {
-    let capabilities: [any Capability]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(capabilities.enumerated()), id: \.offset) { index, capability in
-                PermissionRow(capability: capability, divider: index > 0)
-            }
-        }
-    }
-}
-
-private struct PermissionRow: View {
-    let capability: any Capability
-    let divider: Bool
-    @State private var status: CapabilityStatus
-    @Environment(\.colorScheme) private var colorScheme
-
-    init(capability: any Capability, divider: Bool) {
-        self.capability = capability
-        self.divider = divider
-        _status = State(initialValue: capability.currentStatus)
-    }
-
-    var body: some View {
-        let ink = SettingsInk(colorScheme)
-        SettingsRow(label: capability.displayName, description: Text(capability.usageSummary), divider: divider) {
-            if status == .granted {
-                HStack(spacing: 5) {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .medium))
-                    Text("Granted")
-                }
-                .foregroundStyle(ink.secondary)
-                .accessibilityElement(children: .combine)
-            } else {
-                Button("Open System Settings…") { capability.openSystemSettings() }
-                    .buttonStyle(RiverBezelButtonStyle())
-            }
-        }
-        .onReceive(capability.status) { status = $0 }
-    }
-}

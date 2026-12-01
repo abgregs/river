@@ -5,18 +5,29 @@ import SwiftUI
 /// a Mac where macOS still needs it; then the note that says what happens next.
 struct SetupPermissionsStep: View {
     let model: SetupWizardModel
+
+    var body: some View {
+        PermissionRows(grants: model.grants)
+    }
+}
+
+/// The permission rows and the note under them, in the setup wizard and in Settings'
+/// Permissions section: one way to ask for, explain and notice each permission. Settings, which
+/// has no footer, offers Reopen River in the note when River couldn't reopen by itself.
+struct PermissionRows: View {
+    let grants: PermissionGrants
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let ink = SettingsInk(colorScheme)
-        let permissions = model.permissions
+        let permissions = grants.permissions
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(permissions.shownIndices.enumerated()), id: \.element) { position, index in
                 SetupPermissionRow(permission: permissions.permissions[index], divider: position > 0) {
-                    model.grant(index)
+                    grants.grant(index)
                 }
             }
-            if let note = model.permissionsNote {
+            if let note = grants.note {
                 HStack(spacing: 12) {
                     if permissions.needsReopen && !permissions.reopenFailed {
                         ProgressView().controlSize(.small)
@@ -24,6 +35,10 @@ struct SetupPermissionsStep: View {
                     Text(note)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
+                    if grants.place == .settings && permissions.needsReopen && permissions.reopenFailed {
+                        Button("Reopen River", action: grants.reopenByHand)
+                            .buttonStyle(RiverBezelButtonStyle())
+                    }
                 }
                 .padding(.vertical, 11)
                 .padding(.horizontal, 12)

@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 
 /// Owns the setup wizard's window (planning 0040, The look): one fixed size, River's tint, and
@@ -12,10 +11,8 @@ import SwiftUI
 final class SetupWizardWindowController: NSObject, NSWindowDelegate {
     let model: SetupWizardModel
     let window: NSWindow
-    private var subscriptions = Set<AnyCancellable>()
-    private let dragPanel = SetupDragPanel()
-    private var clock: Timer?
-    private var isRechecking = false
+    /// The Permissions step's statuses, recheck, clock and drag panel, as Settings has them.
+    private var grantsDriver: PermissionGrantsDriver?
 
     init(model: SetupWizardModel) {
         self.model = model
@@ -46,49 +43,18 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
         window.contentViewController = content
         window.setContentSize(Constants.wizardWindowSize)
         window.center()
-        Publishers.MergeMany(model.capabilities.map { $0.status.map { _ in () } })
-            .sink { [weak self] in
-                guard let self else { return }
-                self.model.apply(statuses: self.model.capabilities.map(\.currentStatus))
-            }
-            .store(in: &subscriptions)
-        model.onPendingGrant = { [weak self] permission in
-            guard let self else { return }
-            if let permission {
-                self.dragPanel.show(for: permission)
-            } else {
-                self.dragPanel.hide()
-                // The grant landed: the wizard comes to the Space the user is on, often System
-                // Settings', with the ring filled, so setup carries on without a hunt for it.
-                if self.model.step == .permissions { self.bringForward() }
-            }
-        }
-        // While Permissions is on screen: a recheck about once a second, so a grant made in
-        // System Settings shows with no Refresh; and the clock for a permission asked for only
-        // if needed.
-        clock = Timer.scheduledTimer(withTimeInterval: Constants.wizardRecheckSeconds, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
-        }
+        let driver = PermissionGrantsDriver(
+            grants: model.grants,
+            isOnScreen: { [weak self] in self?.model.step == .permissions },
+            bringForward: { [weak self] in self?.bringForward() },
+            apply: { [weak model] in model?.apply(statuses: $0) })
+        grantsDriver = driver
+        driver.start()
     }
 
     func close() {
-        clock?.invalidate()
-        clock = nil
-        dragPanel.hide()
-        subscriptions.removeAll()
+        grantsDriver?.stop()
         window.close()
-    }
-
-    private func tick() {
-        guard model.step == .permissions else { return }
-        model.tick()
-        guard !isRechecking, !model.permissions.allGranted else { return }
-        isRechecking = true
-        let capabilities = model.capabilities
-        Task { @MainActor in
-            for capability in capabilities { await capability.recheck() }
-            self.isRechecking = false
-        }
     }
 
     // `.moveToActiveSpace` brings the window to the Space in view rather than switching Spaces.
@@ -99,9 +65,6 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
-        let capabilities = model.capabilities
-        Task { @MainActor in
-            for capability in capabilities { await capability.recheck() }
-        }
+        grantsDriver?.recheck()
     }
 }
