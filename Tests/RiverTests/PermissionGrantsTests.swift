@@ -14,15 +14,17 @@ struct PermissionGrantsTests {
         return PermissionGrants(capabilities: capabilities, place: .settings, reopen: reopen)
     }
 
-    // Without this a re-grant after setup would ask for a permission without saying every use
-    // it brings, against the consent rule (planning 0040), or point at a Settings the user is in.
-    @Test("Settings' Microphone line names the ready microphone and where to turn it off")
-    func microphoneLineInSettings() {
-        let line = SetupPermissions.microphoneUsage(.settings)
-        #expect(line.contains("stays ready"))
-        #expect(line.contains("in Dictation"))
-        #expect(!line.contains("Settings can"))
-        #expect(SetupPermissions.microphoneUsage(.setup).contains("Settings can turn this off"))
+    // Without this a re-grant after setup could explain the Microphone permission differently
+    // from setup, against the consent rule (planning 0040): both windows show its one line,
+    // which names the ready microphone and the Dictation settings that choose it.
+    @Test("the wizard and Settings show the same Microphone line")
+    func microphoneLineIsTheSameInBothWindows() {
+        let microphone = MicrophoneCapability()
+        let setup = PermissionGrants(capabilities: [microphone], place: .setup)
+        let settings = PermissionGrants(capabilities: [microphone], place: .settings)
+        #expect(setup.permissions.permissions[0].usage == settings.permissions.permissions[0].usage)
+        #expect(settings.permissions.permissions[0].usage == microphone.usageSummary)
+        #expect(microphone.usageSummary.contains("Dictation settings"))
     }
 
     // Without this Settings would tell a user who finished setup long ago that setup continues.

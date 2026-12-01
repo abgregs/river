@@ -69,22 +69,11 @@ struct SetupPermissions: Equatable {
 }
 
 extension SetupPermissions {
-    /// Microphone's line: the grant also keeps the microphone ready between dictations
-    /// (`Settings.keepMicrophoneReady`, on by default), and the user is told so before granting
-    /// it (planning 0040, consent), with where to turn it off from the window they are in.
-    static func microphoneUsage(_ place: PermissionGrants.Place) -> String {
-        let turnOff = switch place {
-        case .setup: "Settings can turn this off."
-        case .settings: "You can turn this off in Dictation."
-        }
-        return "Hears you while you dictate, and stays ready while River is open so your first word isn’t cut off; nothing is saved until you press the key. \(turnOff)"
-    }
-
     /// The permissions as the rows open: what is granted now is what this launch can use.
     @MainActor
-    init(opening capabilities: [any Capability], place: PermissionGrants.Place = .setup) {
+    init(opening capabilities: [any Capability]) {
         permissions = capabilities.map {
-            Permission(name: $0.displayName, usage: $0 is MicrophoneCapability ? Self.microphoneUsage(place) : $0.usageSummary,
+            Permission(name: $0.displayName, usage: $0.usageSummary,
                        status: $0.currentStatus, grantedAtOpen: $0.currentStatus == .granted,
                        needsRelaunchAfterGrant: $0.needsRelaunchAfterGrant,
                        askedOnlyIfNeeded: $0 is InputMonitoringCapability,

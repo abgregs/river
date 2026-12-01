@@ -38,7 +38,7 @@ final class PermissionGrants {
         self.capabilities = capabilities
         self.place = place
         self.reopen = reopen
-        permissions = SetupPermissions(opening: capabilities, place: place)
+        permissions = SetupPermissions(opening: capabilities)
     }
 
     /// The note under the rows, or nil for none.

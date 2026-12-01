@@ -9,7 +9,9 @@ import os
 @MainActor
 final class MicrophoneCapability: Capability {
     let displayName = "Microphone"
-    let usageSummary = "Hears you while you dictate."
+    // What the grant enables, then the ready microphone it brings by default, so the user is
+    // told before granting (planning 0040, consent). The setting stays in Dictation settings.
+    let usageSummary = "Records audio while you dictate. Dictation settings choose whether the microphone also stays ready between dictations to catch your first word."
 
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private let audioLogger = Logger(subsystem: Constants.loggingSubsystem, category: "audio")

@@ -196,8 +196,9 @@ struct RealCapabilityContractTests {
         #expect(accessibility.usageSummary.contains("Types the text at your cursor"))
         #expect(accessibility.usageSummary.contains("hears your dictation shortcut"))
         let rows = SetupPermissions(opening: [MicrophoneCapability(), accessibility]).permissions
-        #expect(rows[0].usage.contains("stays ready"))
-        #expect(rows[0].usage.contains("Settings can turn this off"))
+        #expect(rows[0].usage.contains("Records audio while you dictate"))
+        #expect(rows[0].usage.contains("stays ready between dictations"))
+        #expect(rows[0].usage.contains("Dictation settings"))
         #expect(rows[1].usage == accessibility.usageSummary)
     }
 
