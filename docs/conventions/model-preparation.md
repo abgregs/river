@@ -38,7 +38,7 @@ A genuine hang would show the main thread blocked in app code, or no CoreML acti
 
 ### Do not delete the model cache to "fix" a slow load
 
-It costs you twice: a full re-download **and** the identical ANE compile afterward. You wait strictly longer and land in the same place. The cache is only worth clearing if a check above shows actual corruption — partial files, or a model directory missing one of its four `.mlmodelc` bundles (`AudioEncoder`, `MelSpectrogram`, `TextDecoder`, `TextDecoderContextPrefill`).
+It costs you twice: a full re-download **and** the identical ANE compile afterward. You wait strictly longer and land in the same place. The cache is only worth clearing if a check above shows actual corruption — partial files, or a model the Model section does not read as downloaded: [0038](../planning/0038_model-storage.md)'s file-set check, which wants `MelSpectrogram`, `AudioEncoder` and `TextDecoder`, and `TextDecoderContextPrefill` only where its folder exists (Large v3 Turbo); FluidAudio's models have their own set ([0037](../planning/0037_fluidaudio-engine.md)).
 
 ### Pick a small model for mechanics smoke
 

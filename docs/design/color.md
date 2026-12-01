@@ -24,7 +24,7 @@ River has no accent color (maintainer, 2026-11-30). The turquoise that meant **o
 
 - **What is on** is said by River's monochrome controls, in strengths of the text color: a switch that is on fills with solid ink (`SettingsControls.swift`). Nothing flashes: the switch staying on is the confirmation.
 - **The system's accent** stays where macOS draws it: menus, the focus ring, selected text, and platform-drawn progress.
-- **The panel, River getting ready, status, the menu bar and the app icon** never took a state color beyond akane: the mark and the status ring draw in the HUD's text color, in Settings' label color, and in one tone in the menu bar ([kawa-identity.md](kawa-identity.md), [../planning/0004_model-loading-indicator.md](../planning/0004_model-loading-indicator.md)). Every menu bar glyph is the mark the system paints white or black like the icons beside it, with one exception, the recording dot (Status colors).
+- **The panel, River getting ready, status, the menu bar and the app icon** take no state color beyond akane: the mark and the status ring draw in the HUD's text color, in Settings' label color, and in one tone in the menu bar ([kawa-identity.md](kawa-identity.md), [../planning/0004_model-loading-indicator.md](../planning/0004_model-loading-indicator.md)). Every menu bar glyph is the mark the system paints white or black like the icons beside it, with one exception, the recording dot (Status colors).
   **Why:** revised 2026-10-15. The Active bars shipped in the accent, an image per Light and Dark mode, but the menu bar takes its look from the wallpaper behind it, not from the mode: in Light mode over a dark wallpaper the bar turned a mid blue-grey, every other icon went white, and the light accent measured about 1.5:1 there (white: 3.0:1). The maintainer chose to match the other icons.
 - **No decoration:** no colored backgrounds, gradients, section headers, large fills, or colored static text.
 
@@ -32,7 +32,7 @@ River has no accent color (maintainer, 2026-11-30). The turquoise that meant **o
 
 - **HUD:** `ink` on `deepCharcoal` measures 16.14:1 and `charcoal` on `mist` 13.91:1, the same over any desktop now that the surface is opaque. Secondary text (a status's detail) is the text color at 80% (`hudSecondaryTextOpacity`): 10.51:1 on the dark tint and 7.49:1 on the light one. `PaletteTests` holds both to 4.5:1 on the tint.
   **Why:** revised 2026-10-16. It used the system `.secondary`, which renders the text color at 50%: about 3.0:1 on the light surface and 3.71:1 on the dark one's lightest measured ground. In the worst case the light surface needs 70% and the dark 80%, so one value covers both.
-- **App windows:** platform label colors (`.primary`, `.secondary`) on system backgrounds. Do not paint windows charcoal; platform first ([direction.md](direction.md)).
+- **App windows:** Settings and the setup wizard draw on River's window tint (`Palette.windowTint`, the HUD's tint per appearance) in its text color at strengths (`SettingsInk`), and follow the system appearance ([../planning/0036_settings-and-shortcuts.md](../planning/0036_settings-and-shortcuts.md)).
 
 ## The HUD surface
 

@@ -24,7 +24,7 @@ Some entries below are marked **structurally impossible** — the architecture m
 
 **Don't:** hand-roll an `.app` assembly script that copies the binary into `Contents/MacOS/` and signs it, without also copying `Info.plist` into `Contents/` and passing `--entitlements` to `codesign`.
 
-**Do:** prefer `xcodebuild` for release builds. If a hand-rolled script is necessary (e.g., for local dev installs), the script must:
+**Do:** build every bundle, local and release, through the Makefile (`swift build` plus its bundle assembly), with `make verify` as the guard. **Why:** this replaces "prefer `xcodebuild` for release builds": River has no Xcode project, and every release has gone through `make verify` (v0.2.1's run 37834419635 ran `swift build -c release` and the Makefile's checks), so a release gets the same checks as a local build. Xcode is needed only for the Metal compiler. Any assembly step must:
 
 1. Copy `Info.plist` into `Contents/Info.plist`.
 2. Verify with `codesign -dv` that the resulting bundle reports the expected `Identifier=com.river.app`.

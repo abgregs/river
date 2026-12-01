@@ -25,8 +25,8 @@
 | Dictation | Keep the microphone ready | toggle | `keepMicrophoneReady` (new; replaces `micOnlyWhileDictating`, inverted) | on | 7 |
 | Model | Model | catalogue: the model in use with its status, search, a provider filter, a table with a Select button per row | `selectedModel` | `openai_whisper-small.en` | 7 |
 | General | Open River at login | toggle | `launchAtLogin` | off | 7 |
-| General | Check for updates automatically | toggle, release builds only | Sparkle's `automaticallyChecksForUpdates` | on | 7 |
-| Permissions | Microphone · Input Monitoring · Accessibility | "Granted", or an "Open System Settings…" button | none (the capabilities' status) | | 7 |
+| General | Check for updates automatically | toggle, release builds only | Sparkle's `automaticallyChecksForUpdates` | off until the user agrees at Sparkle's prompt (`Info.plist` sets no `SUEnableAutomaticChecks`) | 7 |
+| Permissions | Microphone · Input Monitoring · Accessibility | "Granted", or an "Open System Settings…" button (since 2026-11-30 the setup wizard's Grant… rows) | none (the capabilities' status) | | 7 |
 
 - **Cancel recording** is a row after Start by (maintainer, 2026-11-12): the keys that cancel a recording, in the same outlines as the shortcuts, with no Record button, since they are fixed. It shows fn or Esc; PR 9 added Esc. It replaced the cancel line that followed the Start by description (2026-11-09), which had been the Shortcuts footer.
 - **Start by** keeps today's three modes under shorter labels, each with today's one-line description, worded for a shortcut ("Hold the shortcut while speaking; release to finish."). It is off during a dictation, as the Record buttons are (2026-11-24).

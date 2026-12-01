@@ -23,7 +23,7 @@ This collapses three otherwise-separate concerns into one pattern: permission de
 enum CapabilityStatus: Equatable {
     case granted
     case denied
-    case unknown          // dev builds where TCC reporting is unreliable
+    case unknown          // macOS's own undetermined answer (Microphone not yet asked, IOHIDCheckAccess unknown)
 }
 
 @MainActor
