@@ -17,7 +17,7 @@ Charcoal and ink carry everything, the mark included; one turquoise accent means
 | `ink` | `#ECEEF1` | 94.8% 0.005 258 | Every mark and all text on charcoal, the dark HUD included |
 | `accentDark` | `#00E7E9` | 84.1% 0.143 196 | The accent on dark surfaces |
 | `accentLight` | `#148284` | 55.2% 0.090 197 | The accent on light surfaces |
-| `accent` | dynamic | — | Resolves to the light or dark value per appearance; the tint of the Settings and onboarding windows |
+| `accent` | dynamic | — | Resolves to the light or dark value per appearance; set as a window's tint by no window since PR 12 (see Where it appears) |
 | `onAccent` | dynamic | — | Text on an accent fill: white on the light value, charcoal on the dark |
 | `akane` / `akaneOnDark` | `#B13546` / `#DD6871` | 51.8% 0.159 17 / 66% 0.147 17 | River recording: the menu bar's dot on a light and on a dark bar, and the Settings recorder's outline and dot (`recording` resolves between them); and the status ring of a dictation that didn't go through (a model that couldn't load, a cycle error, text River couldn't type); see Status colors |
 
@@ -27,8 +27,8 @@ The accent marks something that is **on right now**: a control you turned on. It
 
 **Where it appears**
 
-- **Controls, through the SwiftUI tint** (`RiverApp`, `OnboardingCoordinator`): a switch that is on, a selected row or segment, the one primary button in a view, links. The color stays as long as the state holds; it is the state, not an event.
-- **Platform-drawn progress** in the app's windows, which macOS tints from the same accent.
+- **Controls, through the SwiftUI tint**: a switch that is on, a selected row or segment, the one primary button in a view, links. The color stays as long as the state holds; it is the state, not an event. **No window sets the tint since PR 12:** the old onboarding window (`OnboardingCoordinator`) was the last, and the setup wizard that replaced it, like Settings, draws River's monochrome controls (`SettingsControls.swift`), whose menus, focus ring and selected text keep the system's accent. Open: whether `accent` keeps a use in the app's windows.
+- **Platform-drawn progress** in the app's windows, which macOS tints from the tint in effect, the system's accent while no window sets River's.
 
 **Where it never appears**
 
@@ -44,7 +44,7 @@ The accent marks something that is **on right now**: a control you turned on. It
 ## Which value to use
 
 - **The HUD** takes no accent since 2026-11-02: `Palette.HUD` carries the tint and the text color per appearance, and the mark draws in the text color (see The HUD surface below).
-- **App windows** (Settings, onboarding, menus) follow the system appearance, so they use the dynamic `accent`: `accentLight` measures 4.61:1 on white.
+- **App windows** (Settings, the setup wizard, menus) follow the system appearance, so where they take River's accent it is the dynamic `accent`: `accentLight` measures 4.61:1 on white.
 - **Text on an accent fill** uses `onAccent`: white on `accentLight` is 4.61:1; on `accentDark` white is 1.54:1 and fails, so the dark value takes charcoal (9.83:1).
 - Never `accentLight` on charcoal or `accentDark` on white; measure any new pairing before shipping it.
 

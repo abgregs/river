@@ -1131,6 +1131,73 @@ struct RiverSessionTests {
         #expect(env.session.currentState == .recording)
     }
 
+    // MARK: - Setup (planning 0040)
+
+    // Until onboarding lets River dictate, a press would record into a model still
+    // downloading, or never chosen. Each test turns onboarding back to incomplete.
+
+    @MainActor
+    @Test("a press before setup allows dictation records nothing and says why")
+    func pressBeforeSetupIsDeclined() async throws {
+        // Without this a new user's first dictation could end as a kept recording when the
+        // first download fails (maintainer, 2026-11-22).
+        let env = makeSession()
+        env.store.setValue(false, for: Settings.onboardingComplete)
+        try await env.session.start()
+        // A denied permission too: the setup window is where it is fixed, so setup's message
+        // comes first.
+        env.accessibility.setStatusForTesting(.denied)
+
+        var errors: [RiverError] = []
+        let token = env.session.errors.sink { errors.append($0) }
+        defer { token.cancel() }
+        env.session.handleActivate()
+
+        let declined = errors.count == 1 && { if case .setupIncomplete = errors[0] { true } else { false } }()
+        #expect(env.session.currentState == .idle)
+        #expect(declined)
+        #expect(!env.session.isDictationAllowed)
+        await env.session.stop()
+    }
+
+    @MainActor
+    @Test("the wizard's last step allows a dictation, but only once the model is ready")
+    func lastStepAllowsADictation() async throws {
+        // Without this the trial dictation on the last step could never run, or could run
+        // into a model still downloading.
+        let env = makeSession()
+        env.store.setValue(false, for: Settings.onboardingComplete)
+        env.store.setValue(["permissions", "model", "shortcut"], for: Settings.onboardingCompletedSteps)
+        env.transcription.setModelLoadStateForTesting(.downloading)
+        try await env.session.start()
+
+        env.session.handleActivate()
+        #expect(env.session.currentState == .idle)
+
+        env.transcription.setModelLoadStateForTesting(.ready)
+        env.session.handleActivate()
+        #expect(env.session.currentState == .recording)
+        env.session.handleCancel()
+        await env.session.stop()
+    }
+
+    @MainActor
+    @Test("the microphone stays closed until setup allows dictation, then opens")
+    func microphoneWaitsForSetup() async throws {
+        // Without this the microphone indicator would light during a first run's download,
+        // before River can dictate (planning 0033, AC 4).
+        let env = makeSession()
+        env.store.setValue(false, for: Settings.onboardingComplete)
+        try await env.session.start()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        #expect(!env.microphone.isListening)
+
+        env.store.setValue(true, for: Settings.onboardingComplete)
+        await waitUntil { env.microphone.isListening }
+        #expect(env.microphone.isListening)
+        await env.session.stop()
+    }
+
     // MARK: - The ready microphone (planning 0033)
 
     // Decision 5: the unit runs between recordings only while a dictation is possible.
@@ -1339,6 +1406,9 @@ struct RiverSessionTests {
             now: { keyClock.now }
         )
         let store = SettingsStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        // Onboarding complete, as on every install past its setup, or the setup gate would
+        // decline every cycle test (planning 0040); the setup tests turn it off.
+        store.setValue(true, for: Settings.onboardingComplete)
         let loader = FakeModelLoader()
         let transcription = TranscriptionManager.withFake(loader)
         // Unit tests never load a real model, so mark the model as ready to exercise the

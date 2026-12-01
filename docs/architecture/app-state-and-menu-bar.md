@@ -19,6 +19,7 @@ final class AppState {
     private(set) var downloadProgress: [String: Double]   // each model's download, by name
     private(set) var keptRecordingCount: Int
     private(set) var isDictationWaiting: Bool             // the menu's Cancel Dictation
+    private(set) var isDictationAllowed: Bool             // setup lets River dictate (0040)
     func bind(to session: RiverSession)   // sinks session.state, errors, notices, dictationEvents, …
 }
 ```
@@ -34,7 +35,7 @@ Three rules live in the update entry points (all `internal` for testability — 
 
 ## RiverError — the cycle-failure surface
 
-`RiverSession` exposes `var errors: AnyPublisher<RiverError, Never>`. `RiverError` has one case per cycle stage (`.audioCapture` / `.transcription` / `.textInsertion`, each wrapping the underlying error). `handleDeactivate` emits the matching case from each stage's `catch` **without disturbing the return to `.idle`** — the error is a side signal, not a control-flow change (the cycle still always lands back at `.idle`; see [river-pipeline.md](river-pipeline.md)).
+`RiverSession` exposes `var errors: AnyPublisher<RiverError, Never>`. `RiverError` has one case per cycle stage (`.audioCapture` / `.transcription` / `.textInsertion`, each wrapping the underlying error), and two for a press declined before any stage runs (`.permission(capability:)`, `.setupIncomplete`, [0040](../planning/0040_onboarding-model-step.md)). `handleDeactivate` emits the matching case from each stage's `catch` **without disturbing the return to `.idle`** — the error is a side signal, not a control-flow change (the cycle still always lands back at `.idle`; see [river-pipeline.md](river-pipeline.md)).
 
 ## MenuBarPresentation — pure state → visuals
 
@@ -46,7 +47,8 @@ enum MenuBarPresentation {
     struct Ring: Hashable { let phase: StatusRing.Phase; let eighths: Int? }
     enum Icon: Equatable { case glyph(Glyph); case ring(Ring); case symbol(String) }
     struct Visual: Equatable { let icon: Icon; let statusLabel: String; var statusRing: Ring? }
-    static func visual(state: RiverState, hasError: Bool, modelLoadState: ModelLoadState, fraction: Double?) -> Visual
+    static func visual(state: RiverState, hasError: Bool, modelLoadState: ModelLoadState, fraction: Double?,
+                       dictationAllowed: Bool) -> Visual
 }
 ```
 
@@ -55,6 +57,7 @@ Mapping (per [../requirements/core-feature.md](../requirements/core-feature.md) 
 | State | Icon | Label |
 |---|---|---|
 | `.idle` | 川 (`MenuBarReady`, template) | Ready |
+| `.idle`, setup not finished | 川 (`MenuBarReady`, template) | Setup isn’t finished, until setup lets River dictate ([0040](../planning/0040_onboarding-model-step.md)) |
 | `.recording` | 川 with the red recording dot (`MenuBarWithDot`, the dot drawn by River) | Recording... |
 | `.processing` | 川 with the dot in muted ink (`MenuBarWithDot`, the dot drawn by River) | Processing..., or the model's words below while a dictation waits for it |
 | `.idle`, model downloading | the status ring's arc, in eighths | Downloading model… 62% |
@@ -65,7 +68,7 @@ The cycle states draw River's own mark: Ready is 川 (`MenuBarReady`, [../design
 
 A pending error overrides **only the `.idle` icon** with `exclamationmark.triangle`; an active state's icon always wins (errors surface at end-of-cycle, so a live `.recording`/`.processing` glyph is never masked by a stale error). The label always reflects the raw state.
 
-`RiverApp`'s `MenuBarExtra` label and content both render from `MenuBarPresentation.visual(state:hasError:modelLoadState:fraction:)` — the label switching on `Icon` to draw a glyph image (`MenuBarGlyphImages`: the template PNG, or the PNG with its dot drawn over it), the ring, or an SF Symbol — with the error message and any recording-context `notice` shown as extra menu lines when present. The status line shows the ring beside its words for the model's states, a failure in akane.
+`RiverApp`'s `MenuBarExtra` label and content both render from `MenuBarPresentation.visual(state:hasError:modelLoadState:fraction:dictationAllowed:)` — the label switching on `Icon` to draw a glyph image (`MenuBarGlyphImages`: the template PNG, or the PNG with its dot drawn over it), the ring, or an SF Symbol — with the error message and any recording-context `notice` shown as extra menu lines when present. The status line shows the ring beside its words for the model's states, a failure in akane.
 
 The menu holds the status line (with an error or notice when there is one), "Cancel Recording" (only while recording), "Cancel Dictation" (only while a dictation waits for the model: it throws the dictation away through `RiverSession.cancelWaiting()`), "Copy Last Transcription", "Check for Updates…" (release builds only), "Settings…" and "Quit River" ([../planning/0036_settings-and-shortcuts.md](../planning/0036_settings-and-shortcuts.md)). "Settings…" calls `SettingsWindowController.show()`: one native window, kept for the session, whose Permissions section replaced the "Permissions…" item. Its rows bind to `@AppStorage(Settings.x.name)`; the Shortcuts section records each row through its own `ShortcutRecorderHooks`, which reach the session's `pauseShortcuts`, `resumeShortcuts` and `availability(of:for:)` and save the row's setting through `SettingsStore`, and reads `AppState.shortcutRegistrations` for a shortcut that failed to register; the Model section reads `AppState.modelSelection` (the model in use, its load state, and the model loading beside it, from `TranscriptionManager.selection`), `downloadProgress` and `keptRecordingCount`, draws each load with the status ring, and chooses through `RiverSession.selectModel(_:)`. It deletes a downloaded model through `RiverSession.deleteModel(_:)`, which calls `TranscriptionManager.deleteModel(named:)`, the owner of the model files ([../planning/0038_model-storage.md](../planning/0038_model-storage.md)). Which models read as downloaded, each model's folder, the space a delete frees and the models folder's total come from `ModelStore`, the same value `TranscriptionManager` loads and deletes through, which the Settings window receives from `AppDelegate` as `transcription.store`. **Why:** the section once asked each engine's loader directly, so it could show files other than the ones a delete removed, and its tests read the Mac's real models (2026-11-20).
 

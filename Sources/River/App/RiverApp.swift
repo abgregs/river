@@ -2,7 +2,17 @@ import AppKit
 import os
 import SwiftUI
 
+/// River's entry point. A launch with `ListenAccessCheck.argument` is River asking a fresh copy
+/// of itself whether it may receive key presses (planning 0040): it answers and exits before
+/// any of the app starts. Every other launch is the app.
 @main
+enum RiverMain {
+    static func main() {
+        if ListenAccessCheck.isRequested(CommandLine.arguments) { ListenAccessCheck.answer() }
+        RiverApp.main()
+    }
+}
+
 struct RiverApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -30,7 +40,8 @@ private struct MenuBarLabel: View {
             state: appState.state,
             hasError: appState.errorMessage != nil,
             modelLoadState: appState.modelLoadState,
-            fraction: appState.downloadFraction
+            fraction: appState.downloadFraction,
+            dictationAllowed: appState.isDictationAllowed
         )
         switch visual.icon {
         case .glyph(let glyph):
@@ -178,7 +189,8 @@ private struct MenuBarContent: View {
             state: appState.state,
             hasError: appState.errorMessage != nil,
             modelLoadState: appState.modelLoadState,
-            fraction: appState.downloadFraction
+            fraction: appState.downloadFraction,
+            dictationAllowed: appState.isDictationAllowed
         )
         if let ring = visual.statusRing {
             Label {

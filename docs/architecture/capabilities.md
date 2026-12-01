@@ -29,7 +29,8 @@ enum CapabilityStatus: Equatable {
 @MainActor
 protocol Capability: AnyObject {
     var displayName: String { get }                      // "Accessibility"
-    var setupInstructions: String? { get }               // manual-grant steps; nil when auto-promptable
+    var usageSummary: String { get }                     // its use, in one line, in Settings and setup
+    var needsRelaunchAfterGrant: Bool { get }            // a grant is used only once River reopens
     var status: AnyPublisher<CapabilityStatus, Never> { get }
     var currentStatus: CapabilityStatus { get }          // sync accessor for tests + AppKit gates
     func recheck() async                                  // re-query the status API
@@ -37,7 +38,7 @@ protocol Capability: AnyObject {
     func openSystemSettings()                             // for capabilities that can't auto-prompt
 }
 
-// Default extension: `setupInstructions` is `nil` and `requestGrant()` calls
+// Default extension: `needsRelaunchAfterGrant` is false and `requestGrant()` calls
 // `openSystemSettings()`. Microphone overrides `requestGrant()` to fire the TCC
 // auto-prompt (`AVCaptureDevice.requestAccess`); Accessibility and Input
 // Monitoring use the default (deep-link to System Settings for a manual add).
@@ -70,7 +71,7 @@ Each capability's `recheck()` queries the most authoritative *non-prompting* sta
 |---|---|---|
 | `MicrophoneCapability` | `AVCaptureDevice.authorizationStatus(for: .audio)` | `.authorized → .granted`; `.denied`/`.restricted → .denied`; `.notDetermined → .unknown` |
 | `AccessibilityCapability` | `AXIsProcessTrusted()` | authoritative `Bool` → `.granted` / `.denied` |
-| `InputMonitoringCapability` | `IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)` | true tri-state → `.granted` / `.denied` / `.unknown`, 1:1 |
+| `InputMonitoringCapability` | `IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)`, in this process and, when that is short of granted, in a fresh River process (`ListenAccessCheck`, planning 0040) | true tri-state → `.granted` / `.denied` / `.unknown`, 1:1 |
 
 The mapping functions are `static` and `internal` so tests pin them deterministically without a real TCC grant (see [../conventions/test-seams.md](../conventions/test-seams.md)). Input Monitoring deliberately does **not** probe by creating a throwaway `CGEventTap`: that would call `CGEvent.tapCreate` on the main run loop and violate the [threading invariant](threading-invariant.md). The synthesized-action probe described in *Self-detection* below is the **M7 Accessibility bundle-misidentification detector** — a separate concern from status detection.
 
@@ -78,7 +79,7 @@ The mapping functions are `static` and `internal` so tests pin them deterministi
 
 A `Capability.status` of `.unknown` is the structural answer to "I'm not sure if Accessibility is really granted." It is never lowered to `.granted` by checking a different permission. **Why:** the previous-generation design's `checkAccessibility()` fell back to `checkInputMonitoring()` when the AX check was unreliable for unsigned dev builds. The result: onboarding showed a green checkmark for Accessibility while the actual paste action silently failed. The single hardest bug to diagnose in this app's lineage. `.unknown` makes the gap visible.
 
-When `.unknown` is the answer, the capability's `recheck()` re-queries the most authoritative status API available (see *Status detection* above) and updates `status`. UI shows `.unknown` distinctly from `.denied` — usually as an inline note: "Couldn't confirm grant. Try the feature, or open System Settings."
+When `.unknown` is the answer, the capability's `recheck()` re-queries the most authoritative status API available (see *Status detection* above) and updates `status`. UI shows `.unknown` distinctly from `.denied`: the setup wizard's Permissions step adds "River couldn't confirm this one." after the row's use (`SetupPermissionsStep`).
 
 ## How managers consume capabilities
 
@@ -103,9 +104,9 @@ Same pattern for `HotkeyManager` ↔ `InputMonitoringCapability` (the capability
 
 ## Onboarding consumes the capability set
 
-`OnboardingView` does not know about specific capabilities. It iterates `[any Capability]` and renders a row per capability with name, status (from the publisher), and a `Grant` button that calls `requestGrant()` — which triggers the auto-prompt (Microphone) or opens System Settings (Accessibility, Input Monitoring). The window opens whenever **any** capability's status is not `.granted`. The gate predicate is `OnboardingGate.shouldPresent(for:)` and the privacy-pane deep links live in one place as `SystemSettingsPane`.
+The setup wizard's Permissions step (`SetupPermissions`, [0040](../planning/0040_onboarding-model-step.md)) builds a row per capability from `[any Capability]`, with its name, its `usageSummary`, its status from the publisher, and a `Grant` button that calls `requestGrant()`, which triggers the auto-prompt (Microphone) or opens System Settings (Accessibility, Input Monitoring). It reads a concrete type for three things the protocol doesn't carry: Microphone's longer line, which says the microphone stays ready between dictations (`SetupPermissions.microphoneUsage`; Settings explains this beside its own switch); Input Monitoring, shown only while macOS still requires it; and Microphone, granted by its dialog rather than in System Settings. The wizard opens on that step whenever **any** capability's status is not `.granted`. The gate predicate is `OnboardingGate.shouldPresent(for:)` and the privacy-pane deep links live in one place as `SystemSettingsPane`.
 
-`OnboardingCoordinator` owns the launch-UI orchestration that this gating implies — the `NSWindow` lifetime, the activation policy, and the dismissal — so `AppDelegate` stays a thin lifecycle shell. Beyond the launch-time `presentIfNeeded()` check, the coordinator **subscribes to every capability's `status` publisher** and re-presents onboarding on a `.granted → !.granted` transition. This is the user-facing surface for **runtime capability degradation**: when the silent-no-op probe (below) flips `AccessibilityCapability.status` to `.denied` mid-session, or the user revokes a grant in System Settings while the app is running, the window re-opens on its own rather than waiting for the next launch. The reverse transition (`.denied → .granted`) is handled by the user re-clicking *Refresh* in the view, not by the coordinator.
+`OnboardingCoordinator` owns the launch-UI orchestration that this gating implies — which window comes forward and when, and the saved progress — so `AppDelegate` stays a thin lifecycle shell; `WindowOnboardingPresenter` makes the windows. Beyond the launch-time `presentIfNeeded()` check, the coordinator **subscribes to every capability's `status` publisher** and re-presents onboarding on a `.granted → !.granted` transition. This is the user-facing surface for **runtime capability degradation**: when the silent-no-op probe (below) flips `AccessibilityCapability.status` to `.denied` mid-session, or the user revokes a grant in System Settings while the app is running, the wizard comes back on Permissions, or after setup the Settings window comes forward, on its own rather than waiting for the next launch. The reverse transition (`.denied → .granted`) is read by the Permissions step's own recheck, not by the coordinator.
 
 **Why:** any new permission added in the future just registers a new capability. Onboarding gets the new row for free. The "onboarding only fires on tap failure" failure mode is structurally impossible — the gating signal is "all capabilities granted," not "managers started successfully."
 

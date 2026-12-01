@@ -401,6 +401,64 @@ enum Constants {
     static let windowButtonInset: Double = 20
     static let windowButtonDimmedOpacity: Double = 0.16
 
+    // The setup wizard's window (planning 0040, The look): one fixed size, so the model table
+    // shows all six models and the window never changes shape between steps, with the steps
+    // down the left on the ground Settings' rail has (`settingsRailTintOpacity`).
+    static let wizardWindowSize = CGSize(width: 900, height: 600)
+    static let wizardRailWidth: Double = 236
+    // Where the left column's first line and the step's heading start, below the band that
+    // holds the window buttons (`settingsTitleBarHeight`). Settings pads its rail by 8 pt and
+    // centres a 16 pt line in a 28 pt row, 6 pt more, so in both windows the first label sits
+    // 26.5 pt below the buttons.
+    static let wizardFirstLineOffset: Double = 14
+    // A step's node, and the radius of a ring drawn in it: the status ring's drawing, enlarged
+    // until its 1.1 pt stroke is 2 pt and it fills the node as the other nodes' outlines do.
+    static let wizardNodeDiameter: Double = 22
+    static let wizardNodeRingRadius: Double = 9
+    static let wizardFooterHeight: Double = 60
+    // The permissions step (planning 0040, The permissions step): how often it rechecks while it
+    // is on screen, so a grant in System Settings shows within a second with no Refresh; how
+    // long the other permissions must stay granted before Input Monitoring gets a row of its
+    // own (macOS answers for it within a second of an Accessibility grant on macOS 27); and the
+    // moment that says why River reopens before it does.
+    static let wizardRecheckSeconds: Double = 1
+    static let wizardAskIfNeededSeconds: Double = 3
+    static let wizardReopenDelaySeconds: Double = 1.8
+    // River's drag panel beside System Settings: its size, its gap from that window, and how
+    // often it looks for that window, so it appears within a moment of a switch to its Space.
+    static let wizardDragPanelSize = CGSize(width: 184, height: 168)
+    static let wizardDragPanelGap: Double = 12
+    static let wizardDragPanelFollowSeconds: Double = 0.25
+    // The wizard's opening (planning 0040's look, The opening; maintainer, 2026-11-28, on the
+    // wizard mock and the water study): 川 150 pt tall in the middle of the window, and one drop
+    // on it, the indicator's ripple (`kawaGlass…`) enlarged by the ratio of this mark to the
+    // indicator's. The drop is a little under the indicator's strongest ring, since 2.0 deformed
+    // the mark; its front runs at six tenths of the indicator's speed and its rings take more
+    // than twice as long to die down, then fade out between the two ages given, so the ring and
+    // the mark leave together.
+    static let wizardOpeningMarkHeight: Double = 150
+    static let wizardOpeningScale: Double = 6.25
+    static let wizardOpeningDropSeconds: Double = 0.6
+    static let wizardOpeningDropStrength: Double = 1.2
+    static let wizardOpeningSpeedFraction: Double = 0.6
+    static let wizardOpeningDecaySeconds: Double = 1.6
+    static let wizardOpeningRingEndSeconds: ClosedRange<Double> = 2.4...3.7
+    // Its pace, in seconds from the window opening: the mark fades in, holds, and fades out
+    // evenly with the ring; the field is still for a moment; then the first step fades in, and
+    // the opening ends. Under Reduce Motion, no drop: the mark fades in, holds and fades out.
+    // A launch that resumes setup fades its step in instead.
+    static let wizardOpeningMarkInSeconds: Double = 0.35
+    static let wizardOpeningMarkFadeSeconds: ClosedRange<Double> = 1.0...3.9
+    static let wizardOpeningRevealAtSeconds: Double = 4.5
+    static let wizardOpeningRevealSeconds: Double = 0.7
+    static let wizardOpeningEndSeconds: Double = 5.2
+    static let wizardOpeningStillMarkInSeconds: Double = 0.2
+    static let wizardOpeningStillMarkFadeSeconds: ClosedRange<Double> = 1.2...1.4
+    static let wizardOpeningStillRevealAtSeconds: Double = 1.5
+    static let wizardOpeningStillRevealSeconds: Double = 0.2
+    static let wizardOpeningStillEndSeconds: Double = 1.8
+    static let wizardResumeFadeSeconds: Double = 0.3
+
     // The shortcut recorder (planning 0036; shortcut recorder study, rounds 4 to 8). While it
     // listens, the dot's halo widens to 2.75× and fades from 55 % over the first 70 % of each
     // 1.6 s. A save (Brisk timing) holds the new shortcut in red, then the dot fades as it

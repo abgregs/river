@@ -1272,3 +1272,93 @@ struct TranscriptionManagerWaitTests {
         #expect(mgr.currentModelLoadState == .ready)
     }
 }
+
+@Suite("TranscriptionManager with no model chosen")
+struct TranscriptionManagerNotChosenTests {
+    // planning 0040: on a first run nothing downloads until the user picks a model. The manager
+    // starts with nothing chosen, and only a choice starts a load.
+    private static let small = Constants.defaultModel
+    private static let base = "openai_whisper-base.en"
+
+    @MainActor
+    private static func turns() async {
+        for _ in 0..<20 { try? await Task.sleep(nanoseconds: 5_000_000) }
+    }
+
+    // Without this a first run would say "Downloading model…" with no download running.
+    @MainActor
+    @Test("a first run with no model on disk starts with nothing chosen")
+    func startsNotChosen() {
+        let mgr = TranscriptionManager.withFake(FakeModelLoader(), isChosen: false)
+        #expect(mgr.currentModelLoadState == .notChosen)
+    }
+
+    // Without this an upgrade whose model is already on disk would stop loading it at launch.
+    @MainActor
+    @Test("a model already on disk loads at launch even unchosen, since nothing downloads")
+    func aModelOnDiskStillLoads() async throws {
+        let loader = FakeModelLoader()
+        loader.downloaded = [Self.small]
+        let mgr = TranscriptionManager.withFake(loader, isChosen: false)
+        #expect(mgr.currentModelLoadState == .loading)
+        try await mgr.loadModel()
+        #expect(mgr.currentModelLoadState == .ready)
+    }
+
+    // Without this the launch call would download about 490 MB the user never asked for.
+    @MainActor
+    @Test("the launch load does nothing while no model is chosen")
+    func launchLoadDoesNothing() async throws {
+        let loader = FakeModelLoader()
+        let mgr = TranscriptionManager.withFake(loader, isChosen: false)
+        try await mgr.loadModel()
+        #expect(loader.loads.isEmpty)
+        #expect(mgr.currentModelLoadState == .notChosen)
+    }
+
+    // Without this the silent download would only move from launch to the first dictation.
+    @MainActor
+    @Test("a wait for the model starts no load while none is chosen, and follows the choice")
+    func waitStartsNoLoad() async {
+        let loader = FakeModelLoader()
+        let mgr = TranscriptionManager.withFake(loader, isChosen: false)
+        let wait = Task { try await mgr.waitUntilReady() }
+        await Self.turns()
+        #expect(loader.loads.isEmpty)
+        #expect(mgr.openWaitCount == 1)
+
+        await mgr.switchModel(to: Self.base)
+        try? await wait.value
+        #expect(mgr.currentModelLoadState == .ready)
+        #expect(mgr.openWaitCount == 0)
+    }
+
+    // Without this, picking the suggested model, whose name the placeholder already holds,
+    // would do nothing, and the user would be stuck on the model step.
+    @MainActor
+    @Test("the first choice loads, the saved default's name included", arguments: [small, base])
+    func firstChoiceLoads(_ choice: String) async {
+        let loader = FakeModelLoader()
+        let mgr = TranscriptionManager.withFake(loader, isChosen: false)
+        await mgr.switchModel(to: choice)
+        #expect(loader.loads == [choice])
+        #expect(mgr.currentModelName == choice)
+        #expect(mgr.currentModelLoadState == .ready)
+    }
+
+    // Without this the model step could not show a first download that failed, or retry it.
+    @MainActor
+    @Test("a first choice that fails reads failed, and choosing it again retries")
+    func failedFirstChoiceRetries() async {
+        let loader = FakeModelLoader()
+        loader.failing = [Self.small]
+        let mgr = TranscriptionManager.withFake(loader, isChosen: false)
+        await mgr.switchModel(to: Self.small)
+        #expect(mgr.currentModelLoadState == .failed)
+
+        loader.failing = []
+        await mgr.switchModel(to: Self.small)
+        #expect(mgr.currentModelLoadState == .ready)
+        #expect(loader.loads == [Self.small, Self.small])
+    }
+}

@@ -13,7 +13,7 @@ Hold (or tap) a key, speak, and your words appear at the cursor — in any app y
 - Text is typed straight in; your clipboard is never touched.
 - 100% on-device — no account, no telemetry, no subscription.
 
-First launch downloads the default model (~490 MB) into `~/Library/Application Support/River`. Dictation never needs the network after that; the only other network use is checking for updates, which asks first.
+Setup asks which model to use and downloads only that one into `~/Library/Application Support/River` (Whisper Small, the suggested one, is ~490 MB). Dictation never needs the network after that; the only other network use is checking for updates, which asks first.
 
 ## Install
 
@@ -36,7 +36,7 @@ Or download the signed, notarized [`.dmg`](https://github.com/abgregs/river/rele
    swift test               # test suite
    make install             # release + sign + install to /Applications
    ```
-3. Grant Microphone, Input Monitoring, and Accessibility when onboarding prompts you. Granting these to a self-built binary is a high-trust action — see [what you're trusting](docs/architecture/distribution.md). While River is open and able to dictate it keeps the microphone ready: the last half second of audio is held in memory and discarded continuously, and nothing is saved, transcribed, or typed until you press the key. "Only use the microphone while dictating" in Settings turns this off.
+3. Follow River's setup window: grant Microphone and Accessibility (and Input Monitoring, if your macOS still asks for it), then pick a model. Granting these to a self-built binary is a high-trust action — see [what you're trusting](docs/architecture/distribution.md). While River is open and able to dictate it keeps the microphone ready: the last half second of audio is held in memory and discarded continuously, and nothing is saved, transcribed, or typed until you press the key. "Only use the microphone while dictating" in Settings turns this off.
 
 Contributors: start at [docs/_index.md](docs/_index.md) — conventions, architecture, and the roadmap all live there.
 

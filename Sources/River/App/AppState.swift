@@ -74,6 +74,9 @@ final class AppState {
     private(set) var keptRecordingCount = 0
     /// Whether a dictation that has ended waits for the model, for the menu's Cancel Dictation.
     private(set) var isDictationWaiting = false
+    /// Whether setup lets River dictate (planning 0040); until it does the menu bar doesn't
+    /// say "Ready".
+    private(set) var isDictationAllowed = true
     // Set by the session's `discards` signal, which arrives just before that
     // recording's `.idle`; consumed as the state leaves `.recording`.
     @ObservationIgnored private var isDiscardPending = false
@@ -126,6 +129,9 @@ final class AppState {
             .store(in: &cancellables)
         session.keptRecordingCount
             .sink { [weak self] count in self?.apply(keptRecordingCount: count) }
+            .store(in: &cancellables)
+        session.dictationAllowed
+            .sink { [weak self] allowed in self?.apply(isDictationAllowed: allowed) }
             .store(in: &cancellables)
     }
 
@@ -266,6 +272,11 @@ final class AppState {
     /// downloads, and where a failed download stopped. Nil otherwise.
     var downloadFraction: Double? { downloadProgress[modelSelection.inUse] }
 
+    // internal for testability — whether setup lets River dictate (also used by `bind`).
+    func apply(isDictationAllowed allowed: Bool) {
+        isDictationAllowed = allowed
+    }
+
     // internal for testability — the session's kept recordings (also used by `bind`).
     func apply(keptRecordingCount count: Int) {
         keptRecordingCount = count
@@ -309,7 +320,7 @@ final class AppState {
         switch modelLoadState {
         case .downloading: .downloading
         case .loading: .preparing
-        case .ready, .failed: nil
+        case .ready, .failed, .notChosen: nil
         }
     }
 

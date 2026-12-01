@@ -39,6 +39,11 @@ enum ErrorStatusPresentation {
             // The detail points at the fix, since the user is holding a key expecting to dictate
             // and nothing happened. Permissions are a section of the Settings window (0036).
             return .error(ErrorStatus(headline: "\(capability) access needed", detail: "Grant it in Settings", mark: .locked))
+        case .setupIncomplete:
+            // Declined before it started, like a permission (planning 0040), but with the
+            // failure's mark, as every status but a refused permission takes. Draft words,
+            // settled in review.
+            return .error(ErrorStatus(headline: "Setup isn’t finished", detail: "Continue in River’s setup window", mark: .failed))
         case .transcription:
             return .error(ErrorStatus(headline: "Couldn’t transcribe", detail: "Try speaking louder", mark: .failed))
         case .textInsertion:

@@ -90,6 +90,28 @@ struct MenuBarPresentationTests {
 
     // The asset names are the contract with the bundle: `make verify` checks these files
     // ship, so a renamed case must fail here before it silently blanks the menu bar.
+    // planning 0040: before a first choice no load runs, so a ring would show a download that
+    // isn't happening.
+    @Test("with no model chosen, the menu bar draws no ring")
+    func notChosenDrawsNoRing() {
+        #expect(MenuBarPresentation.Ring.of(.notChosen, fraction: nil) == nil)
+        #expect(MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .notChosen).icon == .glyph(.ready))
+    }
+
+    // planning 0040: a press is declined until setup lets River dictate, so "Ready" would be
+    // a lie; a model the user has chosen still shows its own progress.
+    @Test("before setup allows dictation, idle says setup isn't finished, never Ready")
+    func setupNotFinished() {
+        let idle = MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .notChosen, dictationAllowed: false)
+        #expect(idle == .init(icon: .glyph(.ready), statusLabel: "Setup isn’t finished"))
+        // Ready, with a step still to confirm: still not "Ready".
+        #expect(MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .ready, dictationAllowed: false).statusLabel
+            == "Setup isn’t finished")
+        let downloading = MenuBarPresentation.visual(state: .idle, hasError: false, modelLoadState: .downloading,
+                                                     fraction: 0.5, dictationAllowed: false)
+        #expect(downloading.statusLabel == "Downloading model… 50%")
+    }
+
     @Test("the glyphs map to their shipped asset names")
     func glyphAssetNames() {
         #expect(MenuBarPresentation.Glyph.assetNames == ["MenuBarReady", "MenuBarWithDot"])

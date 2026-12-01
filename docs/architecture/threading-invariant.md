@@ -35,7 +35,7 @@ The same callback type also fires when the capability calls `CGEvent.tapEnable(.
 
 ## Reconfiguration
 
-The tap is created once on the dedicated `com.river.eventtap` background thread and listens for `.flagsChanged` events across all modifier keys. Reconfiguration — e.g., the user changing the activation key in Settings — is handled by `HotkeyManager.setActivationKeyCode` updating the watched keycode and resetting its press latch (so a stale half-press of the old key can't fire a phantom deactivate). **Why no rebuild:** the tap's event mask doesn't depend on which key is watched; recreating it would be churn for no gain.
+The tap is created once on the dedicated `com.river.eventtap` background thread and listens for `.flagsChanged` events across all modifier keys. `HotkeyManager` asks for it once Input Monitoring's status reads granted, and again on each later grant; `startTap` keeps no thread for a refused tap, so the next ask makes it, and does nothing while one runs ([planning 0040](../planning/0040_onboarding-model-step.md)). Reconfiguration — e.g., the user changing the activation key in Settings — is handled by `HotkeyManager.setActivationKeyCode` updating the watched keycode and resetting its press latch (so a stale half-press of the old key can't fire a phantom deactivate). **Why no rebuild:** the tap's event mask doesn't depend on which key is watched; recreating it would be churn for no gain.
 
 If a future change ever does require a true tap rebuild (e.g., a different event-mask configuration), the capability is the only place that owns the lifecycle, and the procedure is:
 

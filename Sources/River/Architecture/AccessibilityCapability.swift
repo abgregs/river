@@ -30,9 +30,12 @@ enum AccessibilityCapabilityError: Error, LocalizedError {
 @MainActor
 final class AccessibilityCapability: Capability {
     let displayName = "Accessibility"
-    let usageSummary = "Types the text at your cursor."
-    let setupInstructions: String? =
-        "Open System Settings → Privacy & Security → Accessibility, click +, navigate to /Applications/River.app, and toggle it on. Then quit and relaunch River."
+    // Both uses, in Settings and in setup: on macOS 27 this grant is also what lets River hear
+    // the shortcut, and the user is told so before granting it (planning 0040, consent).
+    let usageSummary = "Types the text at your cursor, and hears your dictation shortcut in any app."
+    // A running River is trusted within seconds of the grant, with no reopen (the permission
+    // probe, macOS 27.2.1, planning 0040).
+    let needsRelaunchAfterGrant = false
 
     private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "permissions")
     private let insertLogger = Logger(subsystem: Constants.loggingSubsystem, category: "insert")
@@ -101,6 +104,11 @@ final class AccessibilityCapability: Capability {
         update(Self.map(isTrusted: isTrusted))
     }
 
+    // Grant only opens the list (the default `requestGrant()`), with no call to macOS's own
+    // request: that request shows a dialog River can't close, left behind on the wizard's Space
+    // while the user grants on System Settings' (maintainer's device run, 2026-11-29). The
+    // setup wizard's panel covers both lists: a drag adds River switched on, or turns on the
+    // River already listed (planning 0040, The permissions step).
     func openSystemSettings() {
         SystemSettingsPane.accessibility.open()
     }

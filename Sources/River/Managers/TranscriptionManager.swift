@@ -9,7 +9,11 @@ import os
 ///   (cold) downloading → loading → ready
 ///   (warm)              loading → ready
 ///   (error) any        →          failed
+///   (first run) notChosen → downloading once the user chooses a model
 enum ModelLoadState: Equatable {
+    /// No model is chosen and none is on disk, so nothing loads (planning 0040): a first run
+    /// downloads only what the user picks.
+    case notChosen
     /// Model files are being fetched from the network (cold launch only).
     case downloading
     /// Files are on disk; CoreML models are loading into memory.
@@ -169,15 +173,18 @@ final class TranscriptionManager {
     private var customDictionaryTerms: [String] = []
 
     /// `modelName` is the saved choice; one this Mac can't run falls back to the default
-    /// (`runnableModel`). Tests pass a `store` with a temporary folder or a fake loader.
-    init(modelName: String = Constants.defaultModel, store: ModelStore = ModelStore()) {
+    /// (`runnableModel`). `isChosen` is false only on a first run before the user has picked a
+    /// model (planning 0040): `modelName` is then a placeholder, and unless its files are
+    /// already on disk the manager starts in `.notChosen`. Tests pass a `store` with a
+    /// temporary folder or a fake loader.
+    init(modelName: String = Constants.defaultModel, isChosen: Bool = true, store: ModelStore = ModelStore()) {
         self.store = store
         let modelName = Self.runnableModel(modelName, macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
         // Synchronous disk check: if the model files are already on disk the user
         // will see "Preparing model…" (warm launch); otherwise "Downloading model…" (cold).
-        let isCached = store.isDownloaded(modelName)
-        selectionSubject = CurrentValueSubject(
-            ModelSelection(inUse: modelName, inUseState: isCached ? .loading : .downloading, next: nil))
+        // A model on disk loads even unchosen, since that downloads nothing.
+        let state: ModelLoadState = store.isDownloaded(modelName) ? .loading : isChosen ? .downloading : .notChosen
+        selectionSubject = CurrentValueSubject(ModelSelection(inUse: modelName, inUseState: state, next: nil))
     }
 
     // internal for testability — the model a saved choice loads: the choice itself when the
@@ -224,8 +231,15 @@ final class TranscriptionManager {
     ///   Warm launch: .loading (already set at init) → .ready, offline
     ///   Partial cache: .loading → .downloading → .loading → .ready
     ///   Failure:     .downloading/.loading → .failed
+    ///
+    /// Does nothing in `.notChosen`: the launch call and a wait's own start must not download a
+    /// model the user never picked (planning 0040). `switchModel(to:)` leaves that state.
     func loadModel() async throws {
         if model != nil { return }
+        if currentModelLoadState == .notChosen {
+            logger.info("Not loading: no model is chosen yet")
+            return
+        }
         if let loadTask {
             _ = try await loadTask.value
             return
@@ -340,12 +354,13 @@ final class TranscriptionManager {
     var openWaitCount: Int { readyWaiters.count }
 
     // Whether a wait for the model ends at `state`: `true` once ready, throws once failed.
-    // Downloading and Preparing keep it waiting.
+    // Downloading and Preparing keep it waiting, and so does no model chosen: the one chosen
+    // during the wait is waited for.
     private func isSettled(_ state: ModelLoadState) throws -> Bool {
         switch state {
         case .ready: return true
         case .failed: throw TranscriptionError.modelLoadFailed
-        case .downloading, .loading: return false
+        case .downloading, .loading, .notChosen: return false
         }
     }
 
@@ -415,6 +430,8 @@ final class TranscriptionManager {
     /// - With no ready model (the first download, a load still running, or a failed one),
     ///   there is nothing to keep, so the new model replaces the current one at once.
     /// - Choosing the model in use drops a staged switch, or retries the model if it failed.
+    /// - With no model chosen yet, the choice loads at once, also when its name is the
+    ///   placeholder's: the saved default, which a first run is likely to pick (planning 0040).
     /// - A model this Mac can't run is ignored: the Model section never offers one.
     func switchModel(to newModelName: String) async {
         guard Self.runnableModel(newModelName, macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) == newModelName
@@ -422,7 +439,7 @@ final class TranscriptionManager {
         if newModelName == modelName {
             if currentModelSwitch != nil {
                 dropStagedModel()
-            } else if currentModelLoadState == .failed {
+            } else if currentModelLoadState == .failed || currentModelLoadState == .notChosen {
                 await retryActiveModel()
             }
             return
@@ -486,6 +503,7 @@ final class TranscriptionManager {
     }
 
     // A failed model chosen again loads from the start: the failed load left no task to join.
+    // So does the placeholder once it is chosen, which no load has run for.
     private func retryActiveModel() async {
         loadGeneration += 1
         model = nil

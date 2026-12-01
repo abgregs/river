@@ -8,6 +8,10 @@ import SwiftUI
 /// row's ⋯ menu, shown on hover or keyboard focus and on a right-click, offers Show in Finder
 /// and, for a model River is neither using nor loading, Delete…. The window grows to
 /// 820 × 540 for this section, and the table scrolls inside it.
+///
+/// The setup wizard's Model step shows the same table (planning 0040, The look): with a
+/// `suggested` model, the table alone, its rows in one list with the provider under each name,
+/// the suggested model tagged, no row menu, and Ready where Settings says In use.
 struct ModelSectionView: View {
     let appState: AppState
     /// The models on this Mac: what reads as downloaded, each model's folder and files, and
@@ -15,6 +19,9 @@ struct ModelSectionView: View {
     let store: ModelStore
     let selectModel: (String) -> Void
     let deleteModel: (String) throws -> Void
+    /// The model the setup wizard suggests, which also makes this the wizard's table; nil in
+    /// Settings, whose table marks no model as suggested (planning 0040, decision 6).
+    let suggested: String?
     @State private var query = ""
     @State private var provider: String?
     @State private var sort = ModelCatalogue.Sort.grouped
@@ -26,11 +33,12 @@ struct ModelSectionView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     init(appState: AppState, store: ModelStore, selectModel: @escaping (String) -> Void,
-         deleteModel: @escaping (String) throws -> Void, hoveredRow: String? = nil) {
+         deleteModel: @escaping (String) throws -> Void, suggested: String? = nil, hoveredRow: String? = nil) {
         self.appState = appState
         self.store = store
         self.selectModel = selectModel
         self.deleteModel = deleteModel
+        self.suggested = suggested
         // internal for testability — the snapshot harness shows a row's ⋯ as the pointer would.
         _hoveredRow = State(initialValue: hoveredRow)
     }
@@ -38,6 +46,7 @@ struct ModelSectionView: View {
     private struct FailedDelete { let model: ModelOption; let message: String }
 
     private let models = Constants.curatedModels
+    private var isSetup: Bool { suggested != nil }
     // Every column reads from its left edge, and every row keeps all of them, the ⋯ menu's
     // included, so the columns line up down the table. The size column fits its header, and
     // the status column a download's ring and percentage, its widest content.
@@ -47,17 +56,21 @@ struct ModelSectionView: View {
     var body: some View {
         let ink = SettingsInk(colorScheme)
         VStack(alignment: .leading, spacing: 0) {
-            CurrentModelBlock(appState: appState, selectModel: selectModel)
-                .padding(.bottom, 12)
-            HStack(spacing: 8) {
-                ModelSearchField(text: $query)
-                RiverPopUp(title: "Provider",
-                           options: [(nil, "All providers")] + ModelCatalogue.providers(models).map { ($0, $0) },
-                           selection: $provider)
+            if isSetup {
+                table(ink)
+            } else {
+                CurrentModelBlock(appState: appState, selectModel: selectModel)
+                    .padding(.bottom, 12)
+                HStack(spacing: 8) {
+                    ModelSearchField(text: $query)
+                    RiverPopUp(title: "Provider",
+                               options: [(nil, "All providers")] + ModelCatalogue.providers(models).map { ($0, $0) },
+                               selection: $provider)
+                }
+                .padding(.bottom, 8)
+                table(ink)
+                footer(ink)
             }
-            .padding(.bottom, 8)
-            table(ink)
-            footer(ink)
         }
         .onAppear(perform: refreshDownloaded)
         .onChange(of: appState.modelSelection) { refreshDownloaded() }
@@ -98,34 +111,32 @@ struct ModelSectionView: View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         return VStack(spacing: 0) {
             header(ink)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    rows(ink)
+            if isSetup {
+                // The wizard's window is sized so all six rows show with no scrolling.
+                VStack(alignment: .leading, spacing: 0) { rows(ink) }
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        rows(ink)
+                    }
                 }
             }
         }
         .clipShape(shape)
         // The edge lies over the rows, so a pinned group header never covers it.
         .overlay(shape.strokeBorder(ink.opacity(0.12), lineWidth: 0.5))
-        .frame(maxHeight: .infinity)
+        .frame(maxHeight: isSetup ? nil : .infinity)
     }
 
     private func header(_ ink: SettingsInk) -> some View {
         HStack(spacing: 12) {
             Text("Model").frame(width: Self.columnWidths.name, alignment: .leading)
             Text("Description").frame(maxWidth: .infinity, alignment: .leading)
-            Button { sort = sort.next } label: {
-                HStack(spacing: 4) {
-                    Text("Download size")
-                    if sort != .grouped {
-                        Image(systemName: sort == .ascending ? "chevron.up" : "chevron.down").font(.system(size: 7, weight: .bold))
-                    }
-                }
+            if isSetup {
+                Text("Download size").fixedSize().frame(width: Self.columnWidths.size, alignment: .leading)
+            } else {
+                sortButton
             }
-            .buttonStyle(.plain)
-            .fixedSize()
-            .frame(width: Self.columnWidths.size, alignment: .leading)
-            .accessibilityValue(sort == .grouped ? "Grouped by provider" : sort == .ascending ? "Smallest first" : "Largest first")
             Color.clear.frame(width: Self.columnWidths.status + Self.menuGap + Self.columnWidths.menu, height: 1)
                 .accessibilityHidden(true)
         }
@@ -136,8 +147,36 @@ struct ModelSectionView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(ink.opacity(0.08)).frame(height: 1) }
     }
 
+    private var sortButton: some View {
+        Button { sort = sort.next } label: {
+            HStack(spacing: 4) {
+                Text("Download size")
+                if sort != .grouped {
+                    Image(systemName: sort == .ascending ? "chevron.up" : "chevron.down").font(.system(size: 7, weight: .bold))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .frame(width: Self.columnWidths.size, alignment: .leading)
+        .accessibilityValue(sort == .grouped ? "Grouped by provider" : sort == .ascending ? "Smallest first" : "Largest first")
+    }
+
     @ViewBuilder
     private func rows(_ ink: SettingsInk) -> some View {
+        if isSetup {
+            // One list in the catalogue's grouped order, each row naming its provider.
+            let list = ModelCatalogue.groups(models, query: "", provider: nil).flatMap(\.models)
+            ForEach(Array(list.enumerated()), id: \.element.id) { index, model in
+                row(model, showsProvider: true, divider: index > 0, ink: ink)
+            }
+        } else {
+            settingsRows(ink)
+        }
+    }
+
+    @ViewBuilder
+    private func settingsRows(_ ink: SettingsInk) -> some View {
         switch sort {
         case .grouped:
             let groups = ModelCatalogue.groups(models, query: query, provider: provider)
@@ -180,7 +219,10 @@ struct ModelSectionView: View {
                 Text(highlighted(model.label)).fontWeight(.medium)
                     .foregroundStyle(unavailable ? ink.opacity(0.7) : ink.color)
                 if showsProvider {
-                    Text(highlighted(model.provider)).font(.system(size: 11)).foregroundStyle(ink.secondary)
+                    HStack(spacing: 6) {
+                        Text(highlighted(model.provider)).font(.system(size: 11)).foregroundStyle(ink.secondary)
+                        if model.name == suggested { SuggestedTag() }
+                    }
                 }
             }
             .frame(width: Self.columnWidths.name, alignment: .leading)
@@ -201,7 +243,7 @@ struct ModelSectionView: View {
             .frame(width: Self.columnWidths.size, alignment: .leading)
             HStack(spacing: Self.menuGap) {
                 ModelRowAction(model: model, status: status, fraction: appState.downloadProgress[model.name],
-                               selectModel: selectModel, focusedRow: $focusedRow)
+                               inUseWord: isSetup ? "Ready" : "In use", selectModel: selectModel, focusedRow: $focusedRow)
                     .frame(width: Self.columnWidths.status, alignment: .leading)
                 rowMenuButton(model, status: status, isDownloaded: isDownloaded, ink: ink)
                     .frame(width: Self.columnWidths.menu)
@@ -216,7 +258,7 @@ struct ModelSectionView: View {
         .onHover { hovering in
             if hovering { hoveredRow = model.name } else if hoveredRow == model.name { hoveredRow = nil }
         }
-        .contextMenu { if isDownloaded { rowMenu(model, status: status) } }
+        .contextMenu { if isDownloaded && !isSetup { rowMenu(model, status: status) } }
         .accessibilityElement(children: .contain)
     }
 
@@ -224,7 +266,7 @@ struct ModelSectionView: View {
     // and always there for VoiceOver. Other rows keep its column empty, so they line up.
     @ViewBuilder
     private func rowMenuButton(_ model: ModelOption, status: ModelCatalogue.RowStatus, isDownloaded: Bool, ink: SettingsInk) -> some View {
-        if isDownloaded {
+        if isDownloaded && !isSetup {
             Menu { rowMenu(model, status: status) } label: {
                 Image(systemName: "ellipsis.circle").font(.system(size: 13)).foregroundStyle(ink.secondary)
             }
@@ -418,8 +460,9 @@ private struct ModelPhaseStatus: View {
 
 /// A model's load in Settings (planning 0004): the status ring at 12 pt, animated as it is
 /// in the indicator's place and in its label's colour (akane for a failure), and its words; the
-/// percentage counts with the arc. A load that starts again starts the ring again.
-private struct ModelStatusLabel: View {
+/// percentage counts with the arc. A load that starts again starts the ring again. The setup
+/// wizard's Try it step shows its ring while the trial waits for the model.
+struct ModelStatusLabel: View {
     let model: String
     let phase: StatusRing.Phase
     let fraction: Double?
@@ -490,6 +533,9 @@ private struct ModelRowAction: View {
     let model: ModelOption
     let status: ModelCatalogue.RowStatus
     let fraction: Double?
+    /// What the model in use says: In use in Settings, Ready in the setup wizard, where the
+    /// model is the first one and nothing else was in use.
+    let inUseWord: String
     let selectModel: (String) -> Void
     // Select shares the row's focus value with its ⋯ menu, so a keyboard-focused row shows it.
     let focusedRow: FocusState<String?>.Binding
@@ -502,7 +548,7 @@ private struct ModelRowAction: View {
             case .inUse:
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .medium))
-                    Text("In use").fontWeight(.medium)
+                    Text(inUseWord).fontWeight(.medium)
                 }
                 .foregroundStyle(ink.color)
             case .waiting:
@@ -535,6 +581,21 @@ private struct ModelRowAction: View {
             .buttonStyle(RiverBezelButtonStyle(height: 20, fontSize: 12))
             .focused(focusedRow, equals: model.name)
             .accessibilityLabel("\(title) \(model.label)")
+    }
+}
+
+/// The setup wizard's mark on its suggested model: a small outlined tag beside the provider.
+private struct SuggestedTag: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let ink = SettingsInk(colorScheme)
+        Text("Suggested")
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(ink.secondary)
+            .padding(.horizontal, 5)
+            .frame(height: 15)
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(ink.opacity(0.28), lineWidth: 0.5))
     }
 }
 

@@ -24,9 +24,10 @@ constant int STRIDE = 5;
 // A ripple's tuning, from `GlassRenderer.arguments`: its size, its front's speed, its rings'
 // wavelength and how long it lasts; then how its ring train changes as it travels: how fast it
 // spreads, how much shorter its leading ripples are than its trailing ones, and the radius, in
-// points, over which a ring loses strength as its circle widens.
+// points, over which a ring loses strength as its circle widens; and the seconds over which its
+// rings die down.
 struct Ripple {
-    float size, speed, wavelength, life, spread, chirp, falloff;
+    float size, speed, wavelength, life, spread, chirp, falloff, decay;
 };
 
 // GLSL's smoothstep with the edges reversed, which the study relies on and Metal leaves undefined.
@@ -44,7 +45,7 @@ static float wave(float2 p, float3 d, float strength, float time, Ripple rp) {
     float r = length(p - d.xy), front = rp.speed * sqrt(rp.size) * age, u = r - front;
     float w = (1.5 + 2.6 * strength) * rp.size * (1.0 + rp.spread * age);
     float phase = 6.2831853 * u / (rp.wavelength * rp.size) * (1.0 + rp.chirp * clamp(u / w, -1.5, 1.5));
-    return strength * sqrt(rp.falloff / (rp.falloff + r)) * exp(-age / (0.55 * sqrt(rp.size))) * sin(phase) * exp(-(u * u) / (w * w));
+    return strength * sqrt(rp.falloff / (rp.falloff + r)) * exp(-age / rp.decay) * sin(phase) * exp(-(u * u) / (w * w));
 }
 
 // How much one drop has cleared the frost at p. A window opens behind the ring's front out to
@@ -77,6 +78,29 @@ static float band(float x, float shoulder) {
     return 1.0 - exp(-max(x, 0.0) * shoulder);
 }
 
+// The light on the water at a pixel whose color is `col`: a slope `g` facing the light is lit
+// and one facing away is shaded; inside the lit band a narrow glint rides the crest, where the
+// slope would mirror the light to the eye, less the flat surface's share of it; and under a
+// crest (`curve` below 0) the surface gathers light into a line, while under a trough it spreads
+// it. It changes what lies under the water here: the lit side lifts that color toward white and
+// the far side multiplies it darker, in display light, where the amounts were judged. A ring
+// then carries on across a stroke, and the surface keeps its own hue. `form` scales it all.
+static half4 shine(half4 col, half4 under, float2 g, float curve, float form, float2 light, float spec,
+                   float shoulder, float glint, float glintTightness, float gather,
+                   float litAmount, float shadeAmount, float gatherLitAmount, float gatherShadeAmount) {
+    float lit = dot(g, light);
+    float3 n = normalize(float3(g * 0.8, 1.0)), mirror = normalize(normalize(float3(light, 1.1)) + float3(0.0, 0.0, 1.0));
+    float crest = max(pow(max(dot(n, mirror), 0.0), glintTightness) - pow(mirror.z, glintTightness), 0.0);
+    float s = clamp(band(lit * spec, shoulder) * 0.5 + glint * crest, 0.0, 1.0);
+    float d = band(-lit * spec * 0.6, shoulder), c = -curve * gather;
+    float up = clamp(s * litAmount + clamp(c, 0.0, 1.0) * gatherLitAmount, 0.0, 1.0) * form;
+    float down = clamp(d * shadeAmount + clamp(-c, 0.0, 1.0) * gatherShadeAmount, 0.0, 1.0) * form;
+    float3 seen = pow(max(float3(col.rgb) + float3(under.rgb) * (1.0 - float(col.a)), 0.0), float3(1.0 / 2.2));
+    seen = pow((seen + (1.0 - seen) * up) * (1.0 - down), float3(2.2));
+    half a = half(smoothstep(0.0, 0.03, max(up, down)));
+    return col * (1.0h - a) + half4(half3(seen), 1.0h) * a;
+}
+
 // Positions are in the panel's points. The parameters after the layer are `GlassRenderer.arguments`,
 // name for name and in its order; a test holds the two together. `light` points toward the light
 // the panel's surface shares. `drops` holds x, y, time, ring strength and window radius per drop.
@@ -95,7 +119,7 @@ static float band(float x, float shoulder) {
                                  float litAmount, float shadeAmount, float gatherLitAmount, float gatherShadeAmount,
                                  device const float *drops, int count) {
     float2 p = position;
-    Ripple rp = { size, speed, wavelength, life, spread, chirp, falloff };
+    Ripple rp = { size, speed, wavelength, life, spread, chirp, falloff, 0.55 * sqrt(size) };
     // Windows overlap as a union, not a sum: two drops never clear more than one.
     float clear = 0.0;
     for (int i = 0; i + STRIDE <= count; i += STRIDE) {
@@ -137,22 +161,43 @@ static float band(float x, float shoulder) {
     half v = half(veilAmount * fro * (1.0 + grainAmount * (grain(p) - 0.5) * 2.0));
     col = col * (1.0h - v) + half4(veil.rgb, 1.0h) * v;
 
-    // The light. A slope facing it is lit and one facing away is shaded; inside the lit band a
-    // narrow glint rides the crest, where the slope would mirror the light to the eye, less the
-    // flat surface's share of it; and under a crest the surface gathers light into a line,
-    // while under a trough it spreads it.
-    float lit = dot(g, light);
-    float3 n = normalize(float3(g * 0.8, 1.0)), mirror = normalize(normalize(float3(light, 1.1)) + float3(0.0, 0.0, 1.0));
-    float crest = max(pow(max(dot(n, mirror), 0.0), glintTightness) - pow(mirror.z, glintTightness), 0.0);
-    float s = clamp(band(lit * spec, shoulder) * 0.5 + glint * crest, 0.0, 1.0);
-    float d = band(-lit * spec * 0.6, shoulder), c = -curve * gather;
-    float up = clamp(s * litAmount + clamp(c, 0.0, 1.0) * gatherLitAmount, 0.0, 1.0) * form;
-    float down = clamp(d * shadeAmount + clamp(-c, 0.0, 1.0) * gatherShadeAmount, 0.0, 1.0) * form;
-    // It changes what lies under the water here: the lit side lifts that color toward white
-    // and the far side multiplies it darker, in display light, where the amounts were judged.
-    // A ring then carries on across a stroke, and the surface keeps its own hue.
-    float3 seen = pow(max(float3(col.rgb) + float3(under.rgb) * (1.0 - float(col.a)), 0.0), float3(1.0 / 2.2));
-    seen = pow((seen + (1.0 - seen) * up) * (1.0 - down), float3(2.2));
-    half a = half(smoothstep(0.0, 0.03, max(up, down)));
-    return col * (1.0h - a) + half4(half3(seen), 1.0h) * a;
+    // The light.
+    return shine(col, under, g, curve, form, light, spec, shoulder, glint, glintTightness, gather,
+                 litAmount, shadeAmount, gatherLitAmount, gatherShadeAmount);
+}
+
+// The setup wizard's opening (planning 0040's look, The opening): one drop on 川 in a still
+// field of the window's tint, with the indicator's wave and light. Positions are in the
+// window's points; the water is the indicator's enlarged `scale` times, so the field is read at
+// `position / scale` and the rings keep their proportion to the larger mark. No frost: the
+// layer is the field and the mark at the strength `SetupOpening` fades it to. The drop's
+// strength dies down between `ringFrom` and `ringTo` seconds after it lands, so the water is
+// still before the first step fades in. The parameters after the layer are
+// `SetupOpening.arguments`, name for name and in its order; a test holds the two together.
+[[ stitchable ]] half4 kawaOpening(float2 position, SwiftUI::Layer layer,
+                                   float time, float scale, float2 drop, float dropTime, float strength,
+                                   float ringFrom, float ringTo,
+                                   float size, float speed, float wavelength, float life,
+                                   float spread, float chirp, float falloff, float decay,
+                                   float refract, float spec, float2 light,
+                                   float shoulder, float glint, float glintTightness, float gather,
+                                   half4 under,
+                                   float litAmount, float shadeAmount, float gatherLitAmount, float gatherShadeAmount) {
+    float2 p = position / scale;
+    Ripple rp = { size, speed, wavelength, life, spread, chirp, falloff, decay };
+    float3 d = float3(drop / scale, dropTime);
+    float s = strength * (1.0 - ramp(ringFrom, ringTo, time - dropTime));
+    const float e = 0.08;
+    float hc = wave(p, d, s, time, rp);
+    float hx1 = wave(p + float2(e, 0.0), d, s, time, rp), hx0 = wave(p - float2(e, 0.0), d, s, time, rp);
+    float hy1 = wave(p + float2(0.0, e), d, s, time, rp), hy0 = wave(p - float2(0.0, e), d, s, time, rp);
+    // The wave comes to a point where the drop lands, where its slope turns about at once and
+    // its curvature peaks: a speck of light and shade too small to see on the indicator, and a
+    // dot at this size. The water is flat over that point's 6 points, under a fifth of a ring.
+    float core = ramp(0.0, 1.0, length(p - d.xy));
+    float2 g = float2(hx1 - hx0, hy1 - hy0) / (2.0 * e) * core;
+    float curve = (hx1 + hx0 + hy1 + hy0 - 4.0 * hc) / (e * e) * core;
+    half4 col = layer.sample(position - g * refract * scale);
+    return shine(col, under, g, curve, 1.0, light, spec, shoulder, glint, glintTightness, gather,
+                 litAmount, shadeAmount, gatherLitAmount, gatherShadeAmount);
 }

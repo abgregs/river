@@ -13,6 +13,9 @@ enum RiverError: LocalizedError {
     /// name rather than an underlying error — nothing failed, the attempt was
     /// declined up front.
     case permission(capability: String)
+    /// Setup isn't finished, so the cycle was refused before any audio was captured
+    /// (planning 0040). Nothing failed: the attempt was declined up front.
+    case setupIncomplete
 
     var errorDescription: String? {
         switch self {
@@ -20,6 +23,7 @@ enum RiverError: LocalizedError {
         case .transcription(let underlying): return "Couldn't transcribe: \(underlying.localizedDescription)"
         case .textInsertion(let underlying): return "Couldn't paste: \(underlying.localizedDescription)"
         case .permission(let capability): return "\(capability) permission is needed to dictate."
+        case .setupIncomplete: return "Finish setting up River to dictate."
         }
     }
 }
@@ -125,6 +129,36 @@ final class RiverSession {
     }
     // What macOS said to each combination River holds, for Settings' "Not working" lines.
     var shortcutRegistrations: AnyPublisher<[RiverShortcut: HotKeyRegistration], Never> { hotkey.registrations }
+    // Whether setup lets River dictate (planning 0040): always once onboarding is complete,
+    // and before that only on the wizard's last step with the model ready. The menu bar reads
+    // it so it never says "Ready" before then.
+    var dictationAllowed: AnyPublisher<Bool, Never> {
+        let settings = self.settings
+        return settings.publisher(for: Settings.onboardingComplete)
+            .combineLatest(settings.publisher(for: Settings.onboardingCompletedSteps))
+            .map { _, _ in OnboardingProgress(saved: settings) }
+            .combineLatest(permissionsGranted, transcription.modelLoadState)
+            .map { progress, granted, modelState in
+                progress.allowsDictation(permissionsGranted: granted, modelState: modelState)
+            }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+    // Every permission granted, by the rule that opens the permissions window: the same three
+    // `AppDelegate` hands to onboarding.
+    private var permissionsGranted: AnyPublisher<Bool, Never> {
+        accessibility.status
+            .combineLatest(microphone.status, inputMonitoring.status)
+            .map { !OnboardingGate.shouldPresent(statuses: [$0, $1, $2]) }
+            .eraseToAnyPublisher()
+    }
+    // internal for testability — `dictationAllowed` read now, for the press.
+    var isDictationAllowed: Bool {
+        let statuses = [accessibility.currentStatus, microphone.currentStatus, inputMonitoring.currentStatus]
+        return OnboardingProgress(saved: settings).allowsDictation(
+            permissionsGranted: !OnboardingGate.shouldPresent(statuses: statuses),
+            modelState: transcription.currentModelLoadState)
+    }
 
     init(
         accessibility: AccessibilityCapability,
@@ -224,6 +258,15 @@ final class RiverSession {
     func handleActivate() {
         guard currentState == .idle else {
             logger.info("Ignoring activate in state \(String(describing: self.currentState), privacy: .public)")
+            return
+        }
+        // Setup gate (planning 0040), before the capability gate: until onboarding lets River
+        // dictate, a press would record into a model still downloading, or never chosen, and
+        // a first dictation must not end as a kept recording. The setup window is where a
+        // missing permission is fixed too, so its message comes first.
+        guard isDictationAllowed else {
+            logger.info("Ignoring activate: setup isn't finished")
+            errorSubject.send(.setupIncomplete)
             return
         }
         // Pre-recording capability gate (planning 0012 AC5). Without this the app
@@ -668,11 +711,12 @@ final class RiverSession {
     // the pure rule decides; `AudioCaptureManager` owns the unit and applies a change
     // that lands mid-recording when the recording ends, so this does not go through
     // `reconfigureHotkey`'s apply-or-defer path. Onboarding is complete when all three
-    // permissions are granted, the same three `AppDelegate` hands to onboarding.
+    // permissions are granted and setup lets River dictate (planning 0040): until then no
+    // dictation can start, so no first word needs the microphone.
     private func subscribeToMicrophoneReadiness() {
-        let onboardingComplete = accessibility.status
-            .combineLatest(microphone.status, inputMonitoring.status)
-            .map { !OnboardingGate.shouldPresent(statuses: [$0, $1, $2]) }
+        let onboardingComplete = permissionsGranted
+            .combineLatest(dictationAllowed)
+            .map { granted, allowed in granted && allowed }
         settings.publisher(for: Settings.keepMicrophoneReady)
             .combineLatest(onboardingComplete, system.availability)
             .map { keepReady, onboardingComplete, system in

@@ -264,7 +264,7 @@ private struct ShortcutsPane: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(keys.map { ShortcutText.spoken($0) }.joined(separator: " or "))
-                Color.clear.frame(width: ShortcutRow.buttonWidth, height: 1)
+                Color.clear.frame(width: ShortcutRecorderControl.buttonWidth, height: 1)
             }
         }
     }
@@ -274,40 +274,55 @@ private struct ShortcutsPane: View {
 /// says how to record and why a shortcut was refused while recording; otherwise that the
 /// shortcut is unavailable during a dictation, does nothing, or is one macOS also uses.
 private struct ShortcutRow: View {
-    static let buttonWidth: Double = 70
-
     let recorder: ShortcutRecorderModel
     let saved: Shortcut
     let appState: AppState
     var divider = true
     @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let isBusy = appState.state != .idle
+        SettingsRow(label: recorder.row.label,
+                    description: ShortcutRecorderLine.line(recorder: recorder, appState: appState, isBusy: isBusy)
+                        .map { ShortcutRecorderLine.text($0, ink: SettingsInk(colorScheme)) },
+                    divider: divider) {
+            ShortcutRecorderControl(recorder: recorder, saved: saved, isBusy: isBusy)
+        }
+    }
+}
+
+/// A shortcut's outline and its Record button, as Settings' shortcut rows draw them; the setup
+/// wizard's Dictation shortcut step draws the same (planning 0040, The look).
+struct ShortcutRecorderControl: View {
+    static let buttonWidth: Double = 70
+
+    let recorder: ShortcutRecorderModel
+    let saved: Shortcut
+    let isBusy: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shakes = 0.0
 
     var body: some View {
-        let isBusy = appState.state != .idle
         let label = recorder.row.label
-        SettingsRow(label: label, description: line(isBusy: isBusy).map(text), divider: divider) {
-            HStack(spacing: 8) {
-                chip
-                    .modifier(RefusalShake(animatableData: shakes))
-                    .onChange(of: recorder.refusals) { _, count in
-                        withAnimation(reduceMotion ? nil : .timingCurve(0.3, 0, 0.3, 1, duration: 0.32)) { shakes = Double(count) }
-                    }
-                Button(action: recorder.toggle) {
-                    Text(recorder.isRecording ? "Cancel" : "Record")
-                        .frame(minWidth: Self.buttonWidth - 20)
+        HStack(spacing: 8) {
+            chip
+                .modifier(RefusalShake(animatableData: shakes))
+                .onChange(of: recorder.refusals) { _, count in
+                    withAnimation(reduceMotion ? nil : .timingCurve(0.3, 0, 0.3, 1, duration: 0.32)) { shakes = Double(count) }
                 }
-                .buttonStyle(RiverBezelButtonStyle())
-                .disabled(isBusy)
-                .help(isBusy ? RecorderLine.busy.text : "")
-                .accessibilityLabel(recorder.isRecording ? "Cancel recording the \(label) shortcut" : "Record the \(label) shortcut")
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear
-                            .onAppear { recorder.buttonFrame = proxy.frame(in: .global) }
-                            .onChange(of: proxy.frame(in: .global)) { _, frame in recorder.buttonFrame = frame }
-                    }
+            Button(action: recorder.toggle) {
+                Text(recorder.isRecording ? "Cancel" : "Record")
+                    .frame(minWidth: Self.buttonWidth - 20)
+            }
+            .buttonStyle(RiverBezelButtonStyle())
+            .disabled(isBusy)
+            .help(isBusy ? RecorderLine.busy.text : "")
+            .accessibilityLabel(recorder.isRecording ? "Cancel recording the \(label) shortcut" : "Record the \(label) shortcut")
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { recorder.buttonFrame = proxy.frame(in: .global) }
+                        .onChange(of: proxy.frame(in: .global)) { _, frame in recorder.buttonFrame = frame }
                 }
             }
         }
@@ -325,8 +340,12 @@ private struct ShortcutRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(shown.label)
     }
+}
 
-    private func line(isBusy: Bool) -> RecorderLine? {
+/// The line under a shortcut's outline, in Settings and in the setup wizard.
+@MainActor
+enum ShortcutRecorderLine {
+    static func line(recorder: ShortcutRecorderModel, appState: AppState, isBusy: Bool) -> RecorderLine? {
         if recorder.isRecording { return recorder.line }
         if isBusy { return .busy }
         if let registration = appState.shortcutRegistrations[recorder.row], let failure = RecorderLine.notWorking(registration) {
@@ -337,7 +356,7 @@ private struct ShortcutRow: View {
 
     // A refusal, a warning and a failure are full ink, each with its own symbol, so they differ
     // without color; a hint stays at the description's strength.
-    private func text(_ line: RecorderLine) -> Text {
+    static func text(_ line: RecorderLine, ink: SettingsInk) -> Text {
         let symbol: String? = switch line.kind {
         case .hint: nil
         case .refusal: "exclamationmark.circle"
@@ -345,7 +364,7 @@ private struct ShortcutRow: View {
         case .failure: "exclamationmark.triangle"
         }
         guard let symbol else { return Text(line.text) }
-        return (Text(Image(systemName: symbol)) + Text(" ") + Text(line.text)).foregroundColor(SettingsInk(colorScheme).color)
+        return (Text(Image(systemName: symbol)) + Text(" ") + Text(line.text)).foregroundColor(ink.color)
     }
 }
 

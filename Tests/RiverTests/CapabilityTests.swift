@@ -12,16 +12,16 @@ import Testing
 final class FakeCapability: Capability {
     let displayName: String
     let usageSummary = "Fake use."
-    let setupInstructions: String?
+    let needsRelaunchAfterGrant: Bool
     private let subject: CurrentValueSubject<CapabilityStatus, Never>
 
     private(set) var requestGrantCount = 0
     private(set) var recheckCount = 0
     private(set) var openSystemSettingsCount = 0
 
-    init(displayName: String = "Fake", setupInstructions: String? = nil, status: CapabilityStatus = .denied) {
+    init(displayName: String = "Fake", status: CapabilityStatus = .denied, needsRelaunchAfterGrant: Bool = false) {
         self.displayName = displayName
-        self.setupInstructions = setupInstructions
+        self.needsRelaunchAfterGrant = needsRelaunchAfterGrant
         self.subject = CurrentValueSubject(status)
     }
 
@@ -56,23 +56,6 @@ struct CapabilityProtocolTests {
         await capability.requestGrant()
         #expect(capability.openedSettings)
     }
-
-    @MainActor
-    @Test("setupInstructions defaults to nil when unspecified")
-    func setupInstructionsDefaultsNil() {
-        // Auto-promptable capabilities (Microphone) carry no manual instructions;
-        // the default must be nil so the onboarding row hides the instruction text.
-        final class BareCapability: Capability {
-            let displayName = "Bare"
-            let usageSummary = "Bare use."
-            let subject = CurrentValueSubject<CapabilityStatus, Never>(.denied)
-            var status: AnyPublisher<CapabilityStatus, Never> { subject.eraseToAnyPublisher() }
-            var currentStatus: CapabilityStatus { subject.value }
-            func recheck() async {}
-            func openSystemSettings() {}
-        }
-        #expect(BareCapability().setupInstructions == nil)
-    }
 }
 
 @Suite("Capability status publisher")
@@ -80,7 +63,7 @@ struct CapabilityPublisherTests {
     @MainActor
     @Test("status publisher replays current value then emits on change")
     func publisherReplaysThenEmits() {
-        // OnboardingView relies on the publisher firing for live status updates;
+        // The setup wizard and Settings rely on the publisher firing for live status updates;
         // a publisher that never emits would freeze the UI on the launch value.
         let capability = FakeCapability(status: .denied)
         var received: [CapabilityStatus] = []
@@ -196,24 +179,26 @@ struct RealCapabilityContractTests {
     // asserted here (per docs/conventions/tests.md).
 
     @MainActor
-    @Test("Accessibility and Input Monitoring expose manual setup instructions")
-    func manualCapabilitiesHaveInstructions() {
-        #expect(AccessibilityCapability().setupInstructions != nil)
-        #expect(InputMonitoringCapability().setupInstructions != nil)
-    }
-
-    @MainActor
-    @Test("Microphone has no manual instructions because it auto-prompts")
-    func microphoneHasNoInstructions() {
-        #expect(MicrophoneCapability().setupInstructions == nil)
-    }
-
-    @MainActor
     @Test("display names match the System Settings panes the user must visit")
     func displayNames() {
         #expect(AccessibilityCapability().displayName == "Accessibility")
         #expect(MicrophoneCapability().displayName == "Microphone")
         #expect(InputMonitoringCapability().displayName == "Input Monitoring")
+    }
+
+    // Consent (planning 0040): on macOS 27 the Accessibility grant is also what lets River hear
+    // the shortcut, and the Microphone grant keeps the microphone ready between dictations, so
+    // each row says so before the user grants it, in the wizard and, for Accessibility, Settings.
+    @MainActor
+    @Test("each permission row names every use the grant brings before it is granted")
+    func usageNamesEveryUse() {
+        let accessibility = AccessibilityCapability()
+        #expect(accessibility.usageSummary.contains("Types the text at your cursor"))
+        #expect(accessibility.usageSummary.contains("hears your dictation shortcut"))
+        let rows = SetupPermissions(opening: [MicrophoneCapability(), accessibility]).permissions
+        #expect(rows[0].usage.contains("stays ready"))
+        #expect(rows[0].usage.contains("Settings can turn this off"))
+        #expect(rows[1].usage == accessibility.usageSummary)
     }
 
     @MainActor

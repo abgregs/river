@@ -17,10 +17,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // launch, not the compile-time default — otherwise a user who picked a different
     // model would load `small.en` first and immediately reload on the startup
     // subscription emission. `settings` is a stored property, so this must be lazy to
-    // read it during construction.
-    private(set) lazy var transcription = TranscriptionManager(
-        modelName: settings.value(for: Settings.selectedModel)
-    )
+    // read it during construction. Before onboarding is complete the model is the one the
+    // wizard saved, or none: nothing downloads until the user chooses (planning 0040).
+    private(set) lazy var transcription: TranscriptionManager = {
+        let launch = onboarding.progress.launchModel(savedModel: settings.value(for: Settings.selectedModel))
+        return TranscriptionManager(modelName: launch.name, isChosen: launch.isChosen)
+    }()
     let appState = AppState()
 
     private(set) lazy var session: RiverSession = {
@@ -45,7 +47,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var capabilities: [any Capability] { [accessibility, microphone, inputMonitoring] }
 
     private(set) lazy var onboarding: OnboardingCoordinator = {
-        OnboardingCoordinator(capabilities: capabilities)
+        OnboardingCoordinator(
+            capabilities: capabilities, settings: settings,
+            isModelDownloaded: { [unowned self] in self.transcription.store.isDownloaded($0) },
+            appState: appState,
+            wizardCapabilities: [microphone, accessibility, inputMonitoring],
+            presenter: WindowOnboardingPresenter(showSettings: { [unowned self] in self.settingsWindow.show() }),
+            reach: reach
+        )
     }()
 
     private(set) lazy var recordingIndicator: RecordingIndicatorCoordinator = {
@@ -59,14 +68,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let updater = UpdaterManager()
 
     private(set) lazy var settingsWindow: SettingsWindowController = {
-        SettingsWindowController(
-            appState: appState, capabilities: capabilities, updater: updater,
-            shortcutHooks: { [unowned self] row in self.shortcutHooks(for: row) },
-            selectModel: { [weak self] model in self?.session.selectModel(model) },
-            deleteModel: { [weak self] model in try self?.session.deleteModel(model) },
-            modelStore: transcription.store
-        )
+        SettingsWindowController(appState: appState, capabilities: capabilities, updater: updater, reach: reach)
     }()
+
+    // What the Settings window and the setup wizard reach (`WindowReach`): built from closures
+    // alone, so building it reads no other part, and each part is read when a window uses it.
+    private(set) lazy var reach = WindowReach(
+        selectModel: { [weak self] model in self?.session.selectModel(model) },
+        deleteModel: { [weak self] model in try self?.session.deleteModel(model) },
+        modelStore: { [unowned self] in self.transcription.store },
+        shortcutHooks: { [unowned self] row in self.shortcutHooks(for: row) }
+    )
 
     // A row's recorder reach (planning 0036, The recorder): River's shortcuts through the
     // session, never past it, and the row's setting through the store.
@@ -96,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appState.bind(to: session)
         appState.bind(transcription: transcription)
         appState.bind(microphone: microphone)
-        onboarding.start()
+        onboarding.start(modelSelection: transcription.selection)
         recordingIndicator.start()
         soundFeedback.start()
         updater.start()
@@ -105,11 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             do { try await session.start() }
             catch { logger.error("Failed to start session: \(LogRedaction.redactUserPaths(error.localizedDescription), privacy: .public)") }
             for capability in capabilities { await capability.recheck() }
+            onboarding.completeExistingInstall()
             onboarding.presentIfNeeded()
         }
         // Model load is fire-and-forget on its own schedule (per the architecture:
-        // "Default model loads on launch, not blocking the session"). First launch
-        // may download the model; subsequent launches use the cached copy.
+        // "Default model loads on launch, not blocking the session"). With no model chosen
+        // yet it does nothing; otherwise it loads the copy on disk, or downloads it.
         Task { @MainActor in
             try? await transcription.loadModel()
         }

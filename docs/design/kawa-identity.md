@@ -75,7 +75,7 @@ The panel draws the mark and Glass in the HUD's text color (`ink` on the dark su
 ## Deferred and open
 
 - **Done 2026-11-21:** the preparing and downloading treatment, the status ring (PR 11, above).
-- **Deferred:** a model-selection onboarding step (PR 12).
+- **Built in PR 12:** a model-selection onboarding step, as a setup wizard whose opening shares Glass's wave and light ([0040_onboarding-wizard-look.md](../planning/0040_onboarding-wizard-look.md)).
 - **Done: Glass contrast and the panel's surface** (asked 2026-11-03, settled on the Glass study 2026-11-03 and 2026-11-04). Smoke round 2 found the ripples hard to see at a normal voice and frosted and cleared too alike; the retune above answers it with per-tier windows and stronger rings. Every floating surface became an opaque sheet lit from the upper left ([color.md](color.md)).
 - **Open:** Glass's frosted ink (45 %) measures 2.65:1 on the light tint before the frost's blur and veil, below 3:1 ([color.md](color.md)).
 - **Open:** whether the 20 % muted strokes need a lift under Increase Contrast.

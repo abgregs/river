@@ -59,6 +59,18 @@ struct ModelCatalogueTests {
         #expect(status(Self.sequoiaOnly, macOS: 15) == .selectable(downloaded: false))
     }
 
+    // planning 0040: before a first choice nothing is in use. A row that read "In use" or showed
+    // a load would tell a new user River had picked for them.
+    @Test("with no model chosen, every row offers Select and none reads in use")
+    func nothingChosen() {
+        let selection = ModelSelection(inUse: Self.small.name, inUseState: .notChosen, next: nil)
+        #expect(ModelCatalogue.status(ofModelNamed: Self.small.name, in: selection) == nil)
+        #expect(ModelCatalogue.status(of: Self.small, selection: selection, macOSMajor: 15, isDownloaded: false)
+            == .selectable(downloaded: false))
+        #expect(ModelCatalogue.status(of: Self.base, selection: selection, macOSMajor: 15, isDownloaded: false)
+            == .selectable(downloaded: false))
+    }
+
     // A model ready beside the one in use is only waiting for the dictation in progress to
     // end, so it must not read "Preparing" with a moving bar; and the row and the line above
     // the table read the same mapping, so they cannot disagree.

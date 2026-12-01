@@ -21,7 +21,8 @@ enum MicrophoneReadiness {
         system: SystemAvailability
     ) -> Bool {
         // Onboarding complete means every permission is `.granted`, by `OnboardingGate`'s
-        // rule: the mic stays closed while the permissions window would show, so the
+        // rule, and setup lets River dictate (planning 0040): the mic stays closed while the
+        // permissions window would show and through a first run's download, so the
         // indicator never lights before River can dictate. Microphone is one of those
         // permissions, so a mic still `.unknown` stays closed too, and the system prompt
         // comes from a press, not from idle.

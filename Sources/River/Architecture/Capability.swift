@@ -13,11 +13,10 @@ protocol Capability: AnyObject {
     /// What River uses the permission for, in one line, under its name in Settings'
     /// Permissions section (planning 0036).
     var usageSummary: String { get }
-    /// Onboarding-only instruction text for permissions the user must grant by
-    /// hand (Accessibility, Input Monitoring). `nil` when the capability can
-    /// auto-prompt (Microphone). Lives on the capability so `OnboardingView`
-    /// stays ignorant of concrete types.
-    var setupInstructions: String? { get }
+    /// Whether a grant made while River runs is only used once River reopens. The setup
+    /// wizard's Permissions step then reopens River by itself, and offers Reopen River only
+    /// when it can't (planning 0040).
+    var needsRelaunchAfterGrant: Bool { get }
     var status: AnyPublisher<CapabilityStatus, Never> { get }
     var currentStatus: CapabilityStatus { get }
     func recheck() async
@@ -29,6 +28,6 @@ protocol Capability: AnyObject {
 
 @MainActor
 extension Capability {
-    var setupInstructions: String? { nil }
+    var needsRelaunchAfterGrant: Bool { false }
     func requestGrant() async { openSystemSettings() }
 }
