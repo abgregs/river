@@ -93,6 +93,6 @@ The panel draws the mark and Glass in the HUD's text color (`ink` on the dark su
 ## Related
 
 - [stones-identity.md](stones-identity.md) — the identity this replaces, and the panel interaction spike
-- [color.md](color.md) — the accent leaving the panel, the opaque lit surface, and the recording red
+- [color.md](color.md) — no accent (the panel's left first), the opaque lit surface, and the recording red
 - [direction.md](direction.md) — the per-surface direction and principles
 - [../decisions/0003-floating-ui-one-window-stack.md](../decisions/0003-floating-ui-one-window-stack.md) — the window the panel lives in
