@@ -100,6 +100,12 @@ final class SetupWizardModel {
         actions.quit()
     }
 
+    /// The window's close, as Done: only once setup is complete (decision 12).
+    func closeWhenComplete() {
+        guard progress.isComplete else { return }
+        actions.finish()
+    }
+
     func selectModel(_ name: String) {
         actions.selectModel(name)
     }
@@ -158,6 +164,8 @@ struct SetupWizardView: View {
 
     var body: some View {
         let ink = SettingsInk(colorScheme)
+        // Closable once setup is complete, which the last step always is: close is Done.
+        let close: (() -> Void)? = model.progress.isComplete ? { model.closeWhenComplete() } : nil
         ZStack {
             // Under the content, which fades in over the still field once the mark has gone.
             if !isOpeningOver {
@@ -184,7 +192,7 @@ struct SetupWizardView: View {
         .foregroundStyle(ink.color)
         .background(Color(nsColor: Palette.windowTint))
         .overlay(alignment: .topLeading) {
-            WindowButtons(close: nil)
+            WindowButtons(close: close)
                 .padding([.top, .leading], Constants.windowButtonInset)
         }
         // One fixed size (planning 0040, The look): the content never grows the window. The
@@ -234,7 +242,7 @@ struct SetupWizardView: View {
         case .permissions: "River needs two permissions: one to hear you, and one to type at your cursor and notice your shortcut."
         case .model: "River transcribes on this Mac with the model you pick. You can change it later in Settings."
         case .shortcut: "The key that starts and stops dictation in any app, and how you use it."
-        case .tryIt: "One dictation to see that everything works. You can skip it."
+        case .tryIt: "Try a dictation here, or press Done to start using River."
         }
     }
 }

@@ -10,7 +10,7 @@ Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left,
 - **Window buttons:** River's own three, as in Settings (`WindowButtons`), all dimmed: the window cannot be closed ([0040](0040_onboarding-model-step.md), decision 12). They sit where Settings' do, 20 pt in from the top and the left, and the left column's first line starts 26.5 pt below them, as Settings' first section does (maintainer, 2026-11-29: the two windows share one spacing and layout). Both read `Constants.windowButtonInset` and `Constants.settingsTitleBarHeight`, so they cannot drift apart.
 - **Quit River** is written out at the foot's left. **Why:** with no working close button, the one way out should be visible; the menu bar's Quit stays too.
 - **Level:** an ordinary window, in front when it opens and not floating above other apps. **Why:** granting a permission needs System Settings in front, and a floating window would sit over it.
-- **The foot** holds Back and one primary button: Continue, Reopen River on the permissions step only when River can't reopen itself, and Done on the last step.
+- **The foot** holds Back and one primary button: Continue, Reopen River on the permissions step only when River can't reopen itself, and Done on the last step. Once setup is complete, the window's close button turns red and closes it, as Done does.
 
 ## The steps
 
@@ -19,7 +19,8 @@ Agreed on the wizard mock (maintainer, 2026-11-28): the steps sit down the left,
 - **Model:** Settings' rows without the search, the provider filter, the row menu and the folder line; the provider sits under each name, as it does there when sorted by size. The suggested model carries a small outlined **Suggested** tag beside its provider.
 - **Dictation shortcut:** the current shortcut in its outline and the Record button exactly as Settings' Dictate row draws them, with the same recorder, inside a larger section that says what the key does (maintainer, 2026-11-28: "the current shortcut and recording button UI should match identically or very very close"; the mock drew its own larger keys). Tune it in the build.
 - **Start by**, on the shortcut's step under its own label (maintainer, 2026-11-30, round 8): three described choices, Hold, Tap and Double-tap, each with its one-line description, stacked, in place of Settings' segmented control. **Why:** a first-time user reads all three before picking; stacked, each description reads on one line. Once the step is done, the steps column shows both choices under its name, "Right ⌥ · Hold".
-- **Try it:** a field River types one trial dictation into, and a line that says how to start with the chosen shortcut and mode. While the model is not ready the field is dimmed and a line shows the model's ring and progress; Done waits for Ready.
+- **All set** (named Try it until 2026-12-01): reached with setup complete, so its node is a check on arrival, the circle filling and the check drawing in at the status ring's ready pace. A field River types one trial dictation into, and a line that says how to start with the chosen shortcut and mode. Done closes the window.
+- **The shortcut's wait** (2026-12-01): until the model is ready, a line under Start by shows its ring and "Continue opens once it's ready", and Continue is off.
 - **Words:** every line on the mock is a first draft, the declined press's status included ("Setup isn't finished"); they are settled in the build's review.
 
 ## The opening

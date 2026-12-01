@@ -7,7 +7,8 @@ import SwiftUI
 /// by is Hold, Tap and Double-tap as three described choices, where Settings has a segmented
 /// control, since a first-time user reads all three before picking; it writes
 /// `Settings.activationMode`, as that control does, and is off during a dictation, as it is.
-/// Continue keeps both.
+/// Continue keeps both and finishes setup, so it waits for the model, and the step shows what
+/// the model is doing until then (planning 0040, 2026-12-01).
 struct SetupShortcutStep: View {
     let model: SetupWizardModel
     @AppStorage(Settings.dictationShortcut.name)
@@ -40,6 +41,9 @@ struct SetupShortcutStep: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Start by")
                 under(Text(Self.startByLine), ink: ink)
+            }
+            if model.appState.modelSelection.inUseState != .ready {
+                SetupModelWait(model: model, step: .shortcut)
             }
         }
         .onAppear { recorder.refresh(saved: shortcut) }

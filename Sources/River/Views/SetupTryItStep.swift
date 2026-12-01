@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The wizard's last step (planning 0040, decision 11; the look's Try it): a field River types
-/// one trial dictation into, with how to start it under the chosen shortcut and mode. The trial
-/// is offered, not required: Done waits only for the model to be ready. While it isn't, the
-/// field is dimmed and a line shows the model's progress. Built to come out cleanly: nothing
+/// The wizard's last step, All set (planning 0040, decision 11): a field River types one trial
+/// dictation into, with how to start it under the chosen shortcut and mode. It is reached with
+/// setup complete and the model ready; the trial is offered, not required, and Done closes the
+/// window. A model changed in Settings meanwhile dims the field, with a line for its progress. Built to come out cleanly: nothing
 /// else reads this view or its words, so without it the step is Done alone.
 struct SetupTryItStep: View {
     let model: SetupWizardModel
@@ -49,7 +49,7 @@ struct SetupTryItStep: View {
                     .foregroundStyle(ink.secondary)
                     .padding(.top, 10)
             } else {
-                notReady(selection, ink: ink)
+                SetupModelWait(model: model, step: .tryIt)
                     .padding(.top, 14)
             }
         }
@@ -57,8 +57,31 @@ struct SetupTryItStep: View {
         .onChange(of: isReady) { _, ready in if ready { isFocused = true } }
     }
 
-    // The model's ring and what it is doing; Go to Model where the user must act.
-    private func notReady(_ selection: ModelSelection, ink: SettingsInk) -> some View {
+    static let waitingForTrial = "River types here for this trial, and wherever your cursor is in any app."
+    static let afterTrial = "That’s it. River types wherever your cursor is, in any app."
+
+    /// How to start one dictation with this shortcut and mode, in the field until it is used.
+    static func how(mode: ActivationMode, shortcut: String) -> String {
+        switch mode {
+        case .hold: "Hold \(shortcut), say a sentence, and release."
+        case .singleTap: "Tap \(shortcut), say a sentence, and tap it again."
+        case .doubleTap: "Double-tap \(shortcut), say a sentence, and tap it once."
+        }
+    }
+
+}
+
+/// The model's ring and what it is doing, on a step that waits for it: the shortcut's, whose
+/// Continue opens once the model is ready, and the last one's trial, for a model changed in
+/// Settings after setup. Go to Model where the user must act.
+struct SetupModelWait: View {
+    let model: SetupWizardModel
+    let step: OnboardingStep
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let ink = SettingsInk(colorScheme)
+        let selection = model.appState.modelSelection
         let label = ModelCatalogue.option(named: selection.inUse)?.label ?? selection.inUse
         let fraction = model.appState.downloadProgress[selection.inUse]
         let phase: StatusRing.Phase? = switch selection.inUseState {
@@ -67,12 +90,12 @@ struct SetupTryItStep: View {
         case .failed: .failed
         case .ready, .notChosen: nil
         }
-        return HStack(spacing: 12) {
+        HStack(spacing: 12) {
             if let phase {
                 ModelStatusLabel(model: selection.inUse, phase: phase, fraction: fraction, showsWords: false)
                     .accessibilityHidden(true)
             }
-            Text(Self.waiting(state: selection.inUseState, label: label, fraction: fraction))
+            Text(Self.waiting(state: selection.inUseState, label: label, fraction: fraction, step: step))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             if selection.inUseState == .notChosen || selection.inUseState == .failed {
@@ -86,24 +109,16 @@ struct SetupTryItStep: View {
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(ink.opacity(0.12), lineWidth: 0.5))
     }
 
-    static let waitingForTrial = "River types here for this trial. After setup it types wherever your cursor is."
-    static let afterTrial = "That’s it. River types wherever your cursor is, in any app."
-
-    /// How to start one dictation with this shortcut and mode, in the field until it is used.
-    static func how(mode: ActivationMode, shortcut: String) -> String {
-        switch mode {
-        case .hold: "Hold \(shortcut), say a sentence, and release."
-        case .singleTap: "Tap \(shortcut), say a sentence, and tap it again."
-        case .doubleTap: "Double-tap \(shortcut), say a sentence, and tap it once."
-        }
-    }
-
-    /// What the model is doing while the trial waits for it.
-    static func waiting(state: ModelLoadState, label: String, fraction: Double?) -> String {
-        switch state {
+    /// What the model is doing while `step` waits for it, and what the wait holds back.
+    static func waiting(state: ModelLoadState, label: String, fraction: Double?, step: OnboardingStep) -> String {
+        let percent = Int(((fraction ?? 0) * 100).rounded(.down))
+        let onShortcut = step == .shortcut
+        return switch state {
         case .notChosen: "Pick a model first."
-        case .downloading: "\(label) is downloading, \(Int(((fraction ?? 0) * 100).rounded(.down)))%. You can try it as soon as it’s ready."
-        case .loading: "\(label) is getting ready. You can try it in a moment."
+        case .downloading: onShortcut ? "\(label) is downloading, \(percent)%. Continue opens once it’s ready."
+            : "\(label) is downloading, \(percent)%. You can try it as soon as it’s ready."
+        case .loading: onShortcut ? "\(label) is getting ready. Continue opens in a moment."
+            : "\(label) is getting ready. You can try it in a moment."
         case .failed: "\(label) couldn’t load."
         case .ready: ""
         }

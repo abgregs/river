@@ -88,7 +88,7 @@ extension OnboardingStep {
         case .permissions: "Permissions"
         case .model: "Model"
         case .shortcut: "Dictation shortcut"
-        case .tryIt: "Try it"
+        case .tryIt: "All set"
         }
     }
 
@@ -189,6 +189,8 @@ enum SetupWizardPresentation {
             if isCurrent { return .current }
             return progress.completedSteps.contains(step) ? .done : .upcoming
         case .tryIt:
+            // Reached only with setup complete, so its check is there on arrival.
+            if progress.isComplete { return .done }
             return isCurrent ? .current : .upcoming
         }
     }
@@ -240,16 +242,19 @@ enum SetupWizardPresentation {
     }
 
     /// The footer with `step` on screen. The primary button is off until the step can complete:
-    /// Permissions needs all three granted and in use, Model a choice, and Done a model that is
-    /// ready, so onboarding never ends on a model that then fails (decision 3).
+    /// Permissions needs all three granted and in use, Model a choice, and the shortcut's Continue
+    /// a model that is ready, so onboarding never ends on a model that then fails (decision 3).
+    /// Done only closes the window, setup being complete by then.
     static func footer(step: OnboardingStep, permissions: SetupPermissions, modelState: ModelLoadState) -> Footer {
         let (primary, isEnabled): (Footer.Primary, Bool) = switch step {
         // River reopens by itself when it needs to; the button offers it only when it couldn't.
         case .permissions: permissions.needsReopen && permissions.reopenFailed ? (.reopen, true)
             : (.next, permissions.allGranted && !permissions.needsReopen)
         case .model: (.next, modelState != .notChosen)
-        case .shortcut: (.next, true)
-        case .tryIt: (.done, modelState == .ready)
+        // The last step is reached with setup complete, so the shortcut's Continue waits for the
+        // model (maintainer, 2026-12-01); the step says what it waits for.
+        case .shortcut: (.next, modelState == .ready)
+        case .tryIt: (.done, true)
         }
         return Footer(primary: primary, isPrimaryEnabled: isEnabled, showsBack: step.previous != nil)
     }

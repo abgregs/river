@@ -75,11 +75,14 @@ struct OnboardingProgress: Equatable {
     }
 
     /// The progress once `step` is confirmed with Continue. The model's step is never
-    /// recorded, since it follows the model's state, nor the last one, which `finishing` ends.
+    /// recorded, since it follows the model's state, nor the last one, which only closes the
+    /// wizard. Confirming the shortcut finishes onboarding (maintainer, 2026-12-01): its Continue
+    /// waits for the model to be ready, so the last step is reached with setup complete.
     func completing(_ step: OnboardingStep) -> OnboardingProgress {
         guard step != .model, step != .tryIt else { return self }
         var progress = self
         progress.completedSteps.insert(step)
+        if step == .shortcut { progress.isComplete = true }
         return progress
     }
 

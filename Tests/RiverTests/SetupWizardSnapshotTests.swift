@@ -97,7 +97,9 @@ struct SetupWizardSnapshotTests {
         accessibility.setStatusForTesting(shot.statuses[1])
         let inputMonitoring = InputMonitoringCapability()
         inputMonitoring.setStatusForTesting(shot.statuses[2])
-        let progress = OnboardingProgress(completedSteps: OnboardingStep.allCases.prefix(shot.step.number - 1).map(\.rawValue))
+        // The steps before this one confirmed, as Continue saves them: the last step is reached
+        // with the shortcut confirmed, so with setup complete.
+        let progress = OnboardingStep.allCases.prefix(shot.step.number - 1).reduce(OnboardingProgress()) { $0.completing($1) }
         let appState = AppState()
         if let state = shot.modelState {
             appState.apply(modelSelection: ModelSelection(inUse: Constants.defaultModel, inUseState: state, next: nil))

@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Owns the setup wizard's window (planning 0040, The look): one fixed size, River's tint, and
 /// the ordinary window level, so System Settings can come in front of it for a grant. The
-/// window has no close button and nothing closes it but `close()`, which `OnboardingCoordinator`
-/// calls at Done: until then quitting River is the only way out (decision 12). Like the Settings
+/// window can't be closed until setup is complete, at the shortcut's Continue: until then
+/// quitting River is the only way out (decision 12). After it, its close button and ⌘W are Done,
+/// and `OnboardingCoordinator` calls `close()`. Like the Settings
 /// window, it rechecks the permissions each time it comes forward, since the user grants them
 /// in System Settings and comes back.
 @MainActor
@@ -16,11 +17,12 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
 
     init(model: SetupWizardModel) {
         self.model = model
-        // No `.closable`: ⌘W and `performClose` do nothing. No `.miniaturizable` either, so
-        // the one window that says why dictation is off can't be put away in the Dock.
+        // `.closable` so ⌘W reaches `windowShouldClose`, which refuses until setup is complete
+        // and then closes as Done does. No `.miniaturizable`, so the one window that says why
+        // dictation is off can't be put away in the Dock.
         window = NSWindow(
             contentRect: NSRect(origin: .zero, size: Constants.wizardWindowSize),
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -62,6 +64,13 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+    }
+
+    // A close before setup is complete does nothing (decision 12); after, it is Done, which
+    // closes the window through `OnboardingCoordinator`.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        model.closeWhenComplete()
+        return false
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
