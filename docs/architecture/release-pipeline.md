@@ -39,7 +39,10 @@ On a `v*` tag push, on an Apple Silicon runner:
    `appcast.xml` + the zipped dSYM (`River-<version>.dSYM.zip`) to the GitHub
    Release. `River.dmg` keeps one name across releases, so the README's
    `/releases/latest/download/River.dmg` link always downloads the newest
-   release; pre-releases never count as latest. The release has the curated
+   release; pre-releases never count as latest. Releases before the one that
+   first publishes it have no `River.dmg`, so the link works from that release
+   on. Its checksum is the versioned DMG's `.sha256`: the bytes are the same,
+   though the file name inside it is the versioned one. The release has the curated
    `CHANGELOG.md` section as the release body (the same text feeds the appcast
    `<description>`). The shipped binary is stripped; symbolicate a crash report
    from that release with its dSYM, e.g. `atos -o River.dSYM/Contents/Resources/DWARF/River -arch arm64 -l <load address> <address>`.
