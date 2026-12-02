@@ -2,19 +2,27 @@
 
 **Dictation that follows you wherever you go.**
 
-Hold (or tap) a key, speak, and your words appear at the cursor — in any app you can type into, transcribed entirely on your Mac with [WhisperKit](https://github.com/argmaxinc/WhisperKit) or [FluidAudio](https://github.com/FluidInference/FluidAudio).
+Tap (or hold) a key, speak, and your words appear at the cursor — in any app you can type into, transcribed entirely on your Mac with [WhisperKit](https://github.com/argmaxinc/WhisperKit) or [FluidAudio](https://github.com/FluidInference/FluidAudio).
+
+<p>
+  <a href="https://github.com/abgregs/river/releases/latest/download/River.dmg">
+    <img src="https://img.shields.io/badge/Download_for_macOS-River.dmg-black?style=for-the-badge&logo=apple" alt="Download River for macOS" height="40">
+  </a>
+</p>
+
+**[Download River](https://github.com/abgregs/river/releases/latest/download/River.dmg)** · free · macOS 14+ on Apple Silicon · [all releases](https://github.com/abgregs/river/releases)
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue?style=for-the-badge)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-arm64-lightgrey?style=for-the-badge)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
-
-**[Download River](https://github.com/abgregs/river/releases/latest/download/River.dmg)** · free · macOS 14+ on Apple Silicon · [all releases](https://github.com/abgregs/river/releases)
 
 - Works everywhere you type — Slack, browser, terminal, IDE.
 - Hold, Tap or Double-tap, on a shortcut you choose.
 - Text is typed straight in, so your clipboard stays as it was.
 
 Setup asks which model to use and downloads only that one into `~/Library/Application Support/River` (Whisper Small, the suggested one, is ~490 MB). Dictation doesn't need the network after that, unless a model's files are damaged and River downloads them again; the only other network use is checking for updates, which asks first.
+
+While River is open and able to dictate, it keeps the microphone ready: the last half second of audio is held in memory and discarded continuously, and nothing is saved, transcribed, or typed until you press the key. Turning off "Keep the microphone ready" in Settings stops this.
 
 ## River's promises
 
@@ -31,11 +39,13 @@ These describe River as it comes: download it, finish setup, and dictate.
 
 ## Install
 
+[Download River.dmg](https://github.com/abgregs/river/releases/latest/download/River.dmg), open it, and drag River to Applications. It is signed and notarized, and needs macOS 14+ on Apple Silicon.
+
+Or with Homebrew:
+
 ```bash
 brew install --cask abgregs/river/river
 ```
-
-Or [download the signed, notarized `.dmg`](https://github.com/abgregs/river/releases/latest/download/River.dmg) and drag River to Applications. Requires macOS 14+ on Apple Silicon.
 
 ## Uninstall
 
@@ -53,20 +63,7 @@ brew uninstall --zap --cask river
 
 ## Build from source
 
-`swift build` and `swift test` need only the Xcode Command Line Tools (`xcode-select --install`). `make install` also needs Xcode, selected with `sudo xcode-select -s /Applications/Xcode.app`, because it compiles the recording indicator's shader with Xcode's Metal compiler. You never open Xcode itself.
-
-1. One-time: create a self-signed certificate named "River Dev" (Keychain Access → Certificate Assistant → Create a Certificate → Self Signed Root → Code Signing). Details in [docs/architecture/distribution.md](docs/architecture/distribution.md).
-2. Build and install:
-   ```bash
-   git clone https://github.com/abgregs/river.git
-   cd river
-   swift build              # debug build
-   swift test               # test suite
-   make install             # release + sign + install to /Applications
-   ```
-3. Follow River's setup window: grant Microphone and Accessibility (and Input Monitoring, if your macOS still asks for it), then pick a model. Granting these to a self-built binary is a high-trust action — see [what you're trusting](docs/architecture/distribution.md). While River is open and able to dictate it keeps the microphone ready: the last half second of audio is held in memory and discarded continuously, and nothing is saved, transcribed, or typed until you press the key. Turning off "Keep the microphone ready" in Settings stops this.
-
-Contributors: start at [docs/_index.md](docs/_index.md) — conventions, architecture, and the roadmap all live there.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Acknowledgments
 
