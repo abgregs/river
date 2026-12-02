@@ -23,7 +23,7 @@ These describe River as it comes: download it, finish setup, and dictate.
 - **Free, always.** The River you download is free and stays free: no price, no subscription, no account. Anything extra is yours to choose, and dictation never needs it.
 - **Quick to start.** Setup takes you straight to dictating: grant the permissions macOS asks for, pick a model, and press your key.
 - **Light.** The model you pick is River's only large download. The smallest, Whisper Base, is 147 MB.
-- **Local.** Your voice is transcribed on your Mac, and your audio and text stay on it. River goes online only to download the model you pick and, if you agree, to check for updates.
+- **Local.** Your voice is transcribed on your Mac, and your audio and text stay on it, even text you copy with Copy last. River goes online only to download the model you pick and, if you agree, to check for updates.
 - **Private.** No telemetry, no analytics, no saved recordings. River keeps your last dictation in memory for Paste last, and quitting River forgets it.
 - **Out of your way.** No nags, no upsells, no notifications you didn't ask for. River speaks up only when something needs you, such as a permission to grant or text it couldn't paste. Every River shortcut can be moved to keys you don't use.
 - **Simple, always available.** Press a key, speak, and your words are typed at your cursor, with a few plain settings.

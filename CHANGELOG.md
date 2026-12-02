@@ -24,7 +24,7 @@ show as raw text. -->
 - A switch in Settings, "Keep the microphone ready", on by default. Turned off, it restores the previous behaviour: the microphone opens on the key press and closes after the recording.
 - Live text: ⌃⌥L shows or hides your words above the recording indicator as you speak. It starts hidden, and River remembers your choice.
 - You record the dictation shortcut in Settings instead of picking it from a list: a single modifier key, or a combination such as ⌃⌥Space. Either works in Hold, Tap and Double-tap.
-- Two shortcuts bring back your last transcription: Paste last (⌃⌥V) types it again at the cursor, without touching the clipboard, and Copy last (⌃⌥C) copies it. Both can be changed in Settings.
+- Two shortcuts bring back your last transcription: Paste last (⌃⌥V) types it again at the cursor, without touching the clipboard, and Copy last (⌃⌥C) copies it to this Mac's clipboard only. Both can be changed in Settings.
 - Esc cancels a recording, as fn does. Esc reaches other apps as usual between recordings.
 - Two more speech models: NVIDIA Parakeet TDT v2, and Fermion Research's Phonon-2, which needs macOS 15.
 - Settings' Model section names the folder where models are saved and the space they take, and deletes a downloaded model you no longer use.
@@ -36,6 +36,7 @@ show as raw text. -->
 
 ### Changed
 
+- Copy Last Transcription keeps its copy on this Mac: Universal Clipboard no longer carries it to your other devices.
 - A new Settings window with five sections: Shortcuts, Dictation, Model, General and Permissions. Its Permissions section replaces the menu's Permissions… item, and shows the same rows as setup: Grant, a panel with River's icon to drag onto System Settings' list, and a status that updates as soon as you grant.
 - If you turn off a permission River needs after setup, Settings opens on Permissions to show what is missing.
 - Choosing another model keeps the current one working until the new one is downloaded and ready. A model chosen during a dictation takes over when that dictation ends.

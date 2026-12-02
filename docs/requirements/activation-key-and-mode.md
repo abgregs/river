@@ -92,7 +92,7 @@ The Settings window's Shortcuts section ([0036](../planning/0036_settings-and-sh
 2. **Start by** — a segmented choice of Hold / Tap / Double-tap, with the chosen mode's one-line description under it.
 3. **Cancel recording** — the keys that cancel a recording, fn or Esc, shown, not editable. Esc is River's only while a recording runs.
 4. **Paste last transcription** — types the last transcription again at the cursor, once every modifier is up, through the typing path, so the clipboard is never touched; default ⌃⌥V, writes `pasteLastShortcut`. During a dictation it types the previous transcription at once, and that dictation's text follows: in a tap mode, and in Hold with a lone modifier held, which the wait for keys leaves out ("Another River shortcut during a lone-modifier press", above). It does nothing while a combination is held to dictate ([0036](../planning/0036_settings-and-shortcuts.md)).
-5. **Copy last transcription** — copies it, as the menu item does; default ⌃⌥C, writes `copyLastShortcut`.
+5. **Copy last transcription** — copies it to this Mac's clipboard only, as the menu item does; default ⌃⌥C, writes `copyLastShortcut`.
 6. **Toggle live text** — shows or hides the text above the indicator, during a recording or between recordings, and keeps the choice; default ⌃⌥L, writes `liveTextShortcut` ([0034](../planning/0034_live-text-and-microphone-settings.md)).
 
 Rows 4 to 6 take combinations only, since a hot key needs a key with its modifiers. No row can be cleared: a user who doesn't want a row's keys records keys nothing else uses. Every row refuses a shortcut another row already uses, naming that row.
