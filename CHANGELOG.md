@@ -20,6 +20,7 @@ show as raw text. -->
 
 ### Added
 
+- A setup window on first launch takes you through four steps: permissions, a model, the dictation shortcut, and a short trial. It asks for Microphone and Accessibility, and for Input Monitoring only where your macOS still needs it. Nothing downloads until you pick a model, and if you quit part-way, setup picks up where you stopped. River starts dictating once setup is done. An existing install with its permissions and model never sees it.
 - A switch in Settings, "Keep the microphone ready", on by default. Turned off, it restores the previous behaviour: the microphone opens on the key press and closes after the recording.
 - Live text: ⌃⌥L shows or hides your words above the recording indicator as you speak. It starts hidden, and River remembers your choice.
 - You record the dictation shortcut in Settings instead of picking it from a list: a single modifier key, or a combination such as ⌃⌥Space. Either works in Hold, Tap and Double-tap.
@@ -35,7 +36,8 @@ show as raw text. -->
 
 ### Changed
 
-- A new Settings window with five sections: Shortcuts, Dictation, Model, General and Permissions. Its Permissions section replaces the menu's Permissions… item.
+- A new Settings window with five sections: Shortcuts, Dictation, Model, General and Permissions. Its Permissions section replaces the menu's Permissions… item, and shows the same rows as setup: Grant, a panel with River's icon to drag onto System Settings' list, and a status that updates as soon as you grant.
+- If you turn off a permission River needs after setup, Settings opens on Permissions to show what is missing.
 - Choosing another model keeps the current one working until the new one is downloaded and ready. A model chosen during a dictation takes over when that dictation ends.
 - Caps Lock and fn can no longer be the dictation key. A saved Caps Lock or fn becomes Right ⌥, the default.
 - A new mark: River is now 川, in the menu bar and in the app icon. While River records, a red dot sits beside 川 in the menu bar; while it transcribes, the dot turns a muted gray.
@@ -85,7 +87,7 @@ show as raw text. -->
 - **Trailing invented text.** After real speech, the model can append a plausible sentence that you never said — most often when a dictation ends with silence or breath. Silence trimming and no-speech gating reduce it; they do not eliminate it. Check what lands before sending it.
 - **The shortcut recorder says little to VoiceOver.** VoiceOver announces a refused shortcut, but not that recording started, that a shortcut was saved, or that recording was cancelled.
 - **Contrast of the recording indicator.** Increase Contrast does not change the indicator, whose strokes are faint while River waits to hear you, and in Light mode its frosted strokes measure 2.65:1 against the panel, below 3:1.
-- **Permissions may need a Refresh.** After granting a permission in System Settings, onboarding does not always notice on its own; press Refresh, and on a first launch after an update you may need to relaunch River.
+- **Microphone access turned off can't be granted again from River.** If you click Don't Allow in setup, or turn River's Microphone switch off in System Settings, Grant does nothing. Turn River on under System Settings → Privacy & Security → Microphone, then quit and reopen River. Until you reopen it, a dictation can show the recording indicator and type nothing.
 - **Apple Silicon and macOS 14+ only.** There is no Intel build. Phonon-2 needs macOS 15.
 - **English only.** River transcribes English.
 
