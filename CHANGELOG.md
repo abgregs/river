@@ -36,6 +36,7 @@ show as raw text. -->
 
 ### Changed
 
+- Tap is the default way to dictate: tap the shortcut to start and tap it again to stop. If you never changed Start by, River now starts in Tap after this update; choose Hold under Settings → Shortcuts to keep holding the key.
 - Copy Last Transcription keeps its copy on this Mac: Universal Clipboard no longer carries it to your other devices.
 - A new Settings window with five sections: Shortcuts, Dictation, Model, General and Permissions. Its Permissions section replaces the menu's Permissions… item, and shows the same rows as setup: Grant, a panel with River's icon to drag onto System Settings' list, and a status that updates as soon as you grant.
 - If you turn off a permission River needs after setup, Settings opens on Permissions to show what is missing.

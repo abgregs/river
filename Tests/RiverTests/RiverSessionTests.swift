@@ -1403,9 +1403,12 @@ struct RiverSessionTests {
         let keyClock = KeyClock()
         let hotkey = HotkeyManager(
             inputMonitoring: inputMonitoring, hotKeys: hotKeys, initialShortcut: .modifier(keyCode: 62),
-            now: { keyClock.now }
+            initialMode: .hold, now: { keyClock.now }
         )
         let store = SettingsStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        // Hold, which the cycle tests press and release; Tap is the app's default since 2026-12-02,
+        // and the tap-mode tests set their mode themselves.
+        store.setValue(ActivationMode.hold, for: Settings.activationMode)
         // Onboarding complete, as on every install past its setup, or the setup gate would
         // decline every cycle test (planning 0040); the setup tests turn it off.
         store.setValue(true, for: Settings.onboardingComplete)

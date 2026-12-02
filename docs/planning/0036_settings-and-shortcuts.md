@@ -18,7 +18,7 @@
 | Section | Label | Control | Key | Default | PR |
 |---|---|---|---|---|---|
 | Shortcuts | Dictate | recorder | `dictationShortcut` (new; migrates `activationKeyCode`) | Right ⌥ | 8 |
-| Shortcuts | Start by | Hold / Tap / Double-tap | `activationMode` | Hold | 7 |
+| Shortcuts | Start by | Hold / Tap / Double-tap | `activationMode` | Tap (Hold until 2026-12-02, maintainer) | 7 |
 | Shortcuts | Paste last transcription | recorder | `pasteLastShortcut` (new) | ⌃⌥V | 9 |
 | Shortcuts | Copy last transcription | recorder | `copyLastShortcut` (new) | ⌃⌥C (maintainer, 2026-11-15) | 9 |
 | Shortcuts | Toggle live text | recorder | `liveTextShortcut` (new) | ⌃⌥L | 10 |

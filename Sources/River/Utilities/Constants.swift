@@ -20,10 +20,10 @@ enum Constants {
     // The dictation shortcut's default: the same Right Option as a lone modifier.
     static let defaultDictationShortcut: Shortcut = .modifier(keyCode: defaultActivationKeyCode)
 
-    // Default activation mode. Hold is the safe default — it fires on a held key
-    // and works on every supported key (the tap modes add ~50–100 ms latency).
-    // See requirements/activation-key-and-mode.md.
-    static let defaultActivationMode: ActivationMode = .hold
+    // Default activation mode: Tap, so a dictation needs no key held while speaking
+    // (maintainer, 2026-12-02); setup's shortcut step shows the choice to confirm or
+    // change. Hold was the default until then. See requirements/activation-key-and-mode.md.
+    static let defaultActivationMode: ActivationMode = .singleTap
 
     // Cancel gesture (planning 0017). Tapping this modifier key while recording
     // discards the in-flight recording — no transcription, no paste. It MUST be a

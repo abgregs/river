@@ -17,7 +17,8 @@ struct HotkeyManagerHoldTests {
     func watchedKeyTogglesAndFires() {
         let cap = InputMonitoringCapability()
         let manager = HotkeyManager(
-            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62)
+            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62),
+            initialMode: .hold
         )
         var activates = 0
         var deactivates = 0
@@ -44,7 +45,8 @@ struct HotkeyManagerHoldTests {
         // the watched key.
         let cap = InputMonitoringCapability()
         let manager = HotkeyManager(
-            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62)
+            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62),
+            initialMode: .hold
         )
         var activates = 0
         var deactivates = 0
@@ -64,7 +66,7 @@ struct HotkeyManagerHoldTests {
         // (0x2000 right, 0x1 left) says the watched key is up, so the Hold recording stops.
         let manager = HotkeyManager(
             inputMonitoring: InputMonitoringCapability(), hotKeys: HotKeyRegistry(calls: .inert),
-            initialShortcut: .modifier(keyCode: 62)
+            initialShortcut: .modifier(keyCode: 62), initialMode: .hold
         )
         var deactivates = 0
         manager.onDeactivate = { deactivates += 1 }
@@ -82,7 +84,7 @@ struct HotkeyManagerHoldTests {
         // stay inverted from then on.
         let manager = HotkeyManager(
             inputMonitoring: InputMonitoringCapability(), hotKeys: HotKeyRegistry(calls: .inert),
-            initialShortcut: .modifier(keyCode: 62)
+            initialShortcut: .modifier(keyCode: 62), initialMode: .hold
         )
         var activates = 0
         var deactivates = 0
@@ -101,7 +103,8 @@ struct HotkeyManagerHoldTests {
     func tapDisabledIsNoOp() {
         let cap = InputMonitoringCapability()
         let manager = HotkeyManager(
-            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62)
+            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62),
+            initialMode: .hold
         )
         var activates = 0
         var deactivates = 0
@@ -122,7 +125,8 @@ struct HotkeyManagerHoldTests {
         // across reconfiguration).
         let cap = InputMonitoringCapability()
         let manager = HotkeyManager(
-            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62)
+            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62),
+            initialMode: .hold
         )
         var activates = 0
         var deactivates = 0
@@ -150,7 +154,8 @@ struct HotkeyManagerHoldTests {
         // the manager's sink receives synchronously, and the activate fires.
         let cap = InputMonitoringCapability()
         let manager = HotkeyManager(
-            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62)
+            inputMonitoring: cap, hotKeys: HotKeyRegistry(calls: .inert), initialShortcut: .modifier(keyCode: 62),
+            initialMode: .hold
         )
         manager.bindEventStream()
         var activates = 0

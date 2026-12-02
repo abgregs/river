@@ -6,9 +6,11 @@ The user sets **one dictation shortcut** and **one mode**. The shortcut says whi
 
 | Mode | Behavior |
 |---|---|
-| **Hold** (default) | Press → start recording. Release → stop and transcribe. |
-| **Single Tap** | First complete tap → start recording. Next complete tap → stop and transcribe. |
+| **Hold** | Press → start recording. Release → stop and transcribe. |
+| **Single Tap** (default) | First complete tap → start recording. Next complete tap → stop and transcribe. |
 | **Double Tap** | Two complete taps within a fixed ~400 ms window → start. A single complete tap → stop. |
+
+Single Tap is the default since 2026-12-02; it was Hold. An install that never chose a mode moves to Tap with it. **Why:** most people would rather tap than hold a key while they speak, and setup's shortcut step shows the choice to confirm or change (maintainer, 2026-12-02).
 
 A "complete tap" means press followed by release. Holding the shortcut in tap modes is treated as a single tap (no special behavior).
 
