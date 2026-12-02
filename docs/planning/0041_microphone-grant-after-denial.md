@@ -49,5 +49,5 @@ Either way, the fix ends with this: a dictation pressed while Microphone is not 
 ## Docs to change when built
 
 - [../architecture/permissions.md](../architecture/permissions.md) and [../architecture/capabilities.md](../architecture/capabilities.md): Microphone asks once, and a process keeps its launch answer.
-- [0040_onboarding-permissions-step.md](0040_onboarding-permissions-step.md): a Microphone grant made while River runs needs a reopen, so "never asks the user to quit and relaunch" no longer holds for it.
+- [0040_onboarding-permissions-step.md](0040_onboarding-permissions-step.md): a Microphone grant made while River runs is one River reopens itself for, beside Input Monitoring's; the step still never asks the user to quit and relaunch.
 - [0040_onboarding-model-step.md](0040_onboarding-model-step.md), decision 8: a Microphone revoke shows only after a relaunch, because macOS lets a running River keep recording.
