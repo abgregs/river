@@ -107,8 +107,6 @@ PRs 1 to 5 are independent and are worked in parallel. The number of release can
 
 ## Working agreement
 
-- Before any non-trivial code change: surface applicable conventions from `docs/`.
-- After any non-trivial code change: doc updates are welcome, not required — drift is caught by the maintainer's automated doc sync ([doc-maintenance.md](../conventions/doc-maintenance.md)).
 - Commit using conventional commits (see [../conventions/git.md](../conventions/git.md)).
 - Don't push to `main` directly. PRs only.
 
@@ -116,4 +114,4 @@ PRs 1 to 5 are independent and are worked in parallel. The number of release can
 
 - The architecture docs encode hard-won lessons from a predecessor implementation. Treat the **Why:** annotations seriously — they exist because someone got bitten.
 - The most common failure mode in this app's lineage is infrastructure that *looks* like it works but silently doesn't (a tap that fires but a paste that's blocked; a bundle that signs but has no identifier). Verify with `codesign -dv`, log inspection, and end-to-end tests in a real text field — not just "swift build succeeded."
-- If you find a gap in the docs while working, flag it — a note in your PR is enough — rather than just plowing through. The docs are designed to evolve with the code; the doc sync picks up what a change makes stale.
+- If you find a gap in the docs while working, flag it — a note in your PR is enough — rather than just plowing through. The docs are designed to evolve with the code; the maintainer keeps them current as changes land.
