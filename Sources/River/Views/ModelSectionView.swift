@@ -89,7 +89,7 @@ struct ModelSectionView: View {
                 }
                 // macOS tells an app nothing when it is moved to the Trash, so this line is
                 // where a user learns that the models outlast River.
-                Text("Models stay on this Mac if you remove River. Delete them here first, or move this folder to the Trash.")
+                Text("Models stay on this Mac if you remove River. Delete the ones you don't use here, or move this folder to the Trash once River is gone.")
             }
             .font(.system(size: 11))
             .foregroundStyle(ink.secondary)
