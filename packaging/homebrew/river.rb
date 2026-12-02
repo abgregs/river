@@ -24,9 +24,9 @@ cask "river" do
   app "River.app"
 
   caveats <<~EOS
-    River needs Microphone, Input Monitoring, and Accessibility permissions.
-    On first launch, onboarding guides you through granting them in
-    System Settings -> Privacy & Security.
+    River needs Microphone and Accessibility permissions, and Input
+    Monitoring where your macOS still asks for it. On first launch,
+    River's setup window guides you through granting them.
 
     River downloads each speech model you use (150 MB to 1.6 GB). Once a
     model is downloaded, dictation with it is fully on-device.
