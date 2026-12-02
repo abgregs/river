@@ -8,12 +8,26 @@ Hold (or tap) a key, speak, and your words appear at the cursor — in any app y
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-arm64-lightgrey?style=for-the-badge)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
+**[Download River](https://github.com/abgregs/river/releases/latest/download/River.dmg)** · free · macOS 14+ on Apple Silicon · [all releases](https://github.com/abgregs/river/releases)
+
 - Works everywhere you type — Slack, browser, terminal, IDE.
-- Three activation modes (Hold, Single Tap, Double Tap) on your choice of ten keys.
-- Text is typed straight in; your clipboard is never touched.
-- 100% on-device — no account, no telemetry, no subscription.
+- Hold, Tap or Double-tap, on a shortcut you choose.
+- Text is typed straight in, so your clipboard stays as it was.
 
 Setup asks which model to use and downloads only that one into `~/Library/Application Support/River` (Whisper Small, the suggested one, is ~490 MB). Dictation never needs the network after that; the only other network use is checking for updates, which asks first.
+
+## River's promises
+
+These describe River as it comes: download it, finish setup, and dictate.
+
+- **Free, always.** The River you download is free and stays free: no price, no subscription, no account. Anything extra is yours to choose, and dictation never needs it.
+- **Quick to start.** Setup takes you straight to dictating: grant the permissions macOS asks for, pick a model, and press your key.
+- **Light.** The model you pick is River's only large download. The smallest, Whisper Base, is 147 MB.
+- **Local.** Your voice is transcribed on your Mac, and your audio and text stay on it. River goes online only to download the model you pick and, if you agree, to check for updates.
+- **Private.** No telemetry, no analytics, no saved recordings. River keeps your last dictation in memory for Paste last, and quitting River forgets it.
+- **Out of your way.** No nags, no upsells, no notifications you didn't ask for. River speaks up only when something needs you, such as a permission to grant or text it couldn't paste.
+- **Simple, always available.** Press a key, speak, and your words are typed at your cursor, with a few plain settings.
+- **Extras are opt-in.** Anything River adds later stays off until you turn it on. Extras never change River as it comes, and they stay out of the way if you don't want them.
 
 ## Install
 
@@ -21,7 +35,7 @@ Setup asks which model to use and downloads only that one into `~/Library/Applic
 brew install --cask abgregs/river/river
 ```
 
-Or download the signed, notarized [`.dmg`](https://github.com/abgregs/river/releases/latest) and drag River to Applications. Requires macOS 14+ on Apple Silicon.
+Or [download the signed, notarized `.dmg`](https://github.com/abgregs/river/releases/latest/download/River.dmg) and drag River to Applications. Requires macOS 14+ on Apple Silicon.
 
 ## Uninstall
 
