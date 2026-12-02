@@ -1,5 +1,7 @@
 # Planning: Automated Doc Sync (roadmap 0015)
 
+**Status: retired 2026-12-02 (maintainer).** The workflow is deleted and the maintainer checks each pull request's docs before it merges instead ([../conventions/doc-maintenance.md](../conventions/doc-maintenance.md)). The design below is kept as a record.
+
 River's docs-first working convention is currently *delivered* through two project-scoped Claude Code skills — `brief` and `debrief` in `.claude/skills/` — copied from the maintainer's personal tooling and woven through the contributor guidance ([`AGENTS.md`](../../AGENTS.md), [`docs/_index.md`](../_index.md), [current-focus.md](current-focus.md), [milestones.md](milestones.md)). That delivery mechanism was a mistake, for two reasons:
 
 - **Project-scoped skills are injected, not offered.** Everything in `.claude/skills/` rides into every Claude Code session in this repo as invokable skill metadata — the *model* can trigger a pre-task briefing or post-task doc review whether or not the human asked for one. The "optional tooling" framing in `docs/_index.md` is not honest for agent-assisted contributors, and it privileges one harness in a repo that claims harness-neutrality.
