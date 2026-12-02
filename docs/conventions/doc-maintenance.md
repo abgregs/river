@@ -4,7 +4,7 @@ The maintainer keeps `docs/` current as changes land: before a pull request merg
 
 **Why:** this replaces the automated doc-sync routine ([../planning/0015_automated-doc-sync.md](../planning/0015_automated-doc-sync.md)), a scheduled GitHub Actions workflow that opened a pull request with doc fixes twice a month. Each pull request's docs are now reviewed before it merges, so the routine found little left to fix: its last run, #108, only added merged-PR notes (maintainer, 2026-12-02).
 
-The routine was retired on 2026-12-02: its workflow (`.github/workflows/doc-sync.yml`) is deleted, and its `doc-sync/cursor` branch, `doc-sync` label and `ANTHROPIC_API_KEY` secret go with it. Its full spec is in this file's history before that date.
+The routine was retired on 2026-12-02: its workflow (`.github/workflows/doc-sync.yml`) is deleted, and the maintainer removes its `doc-sync/cursor` branch, `doc-sync` label and `ANTHROPIC_API_KEY` secret once that deletion merges. Its full spec is in this file's history before that date.
 
 ## Related
 
