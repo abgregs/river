@@ -89,7 +89,7 @@ struct SettingsStoreTests {
     @Test("round-trips a RawRepresentable enum (ActivationMode) as its raw value")
     func roundTripsActivationMode() async throws {
         let store = makeStore()
-        #expect(store.value(for: Settings.activationMode) == .hold)  // default
+        #expect(store.value(for: Settings.activationMode) == .singleTap)  // default
         store.setValue(ActivationMode.doubleTap, for: Settings.activationMode)
         #expect(store.value(for: Settings.activationMode) == .doubleTap)
     }
@@ -106,12 +106,12 @@ struct SettingsStoreTests {
         let token = store.publisher(for: Settings.activationMode).sink { received.append($0) }
         defer { token.cancel() }
 
-        store.setValue(ActivationMode.singleTap, for: Settings.activationMode)
-        store.setValue(ActivationMode.singleTap, for: Settings.activationMode)  // no-op
+        store.setValue(ActivationMode.hold, for: Settings.activationMode)
+        store.setValue(ActivationMode.hold, for: Settings.activationMode)  // no-op
         defaults.set(ActivationMode.doubleTap.rawValue, forKey: Settings.activationMode.name)  // bypasses setValue
         await waitUntil { received.last == .doubleTap }
 
-        #expect(received == [.hold, .singleTap, .doubleTap])
+        #expect(received == [.singleTap, .hold, .doubleTap])
     }
 
     @MainActor

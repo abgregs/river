@@ -16,7 +16,7 @@ enum Settings {
     )
     static let activationMode = SettingKey<ActivationMode>(
         name: "activationMode",
-        defaultValue: .hold
+        defaultValue: .singleTap
     )
     // ...
 }

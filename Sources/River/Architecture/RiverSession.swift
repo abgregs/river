@@ -206,7 +206,9 @@ final class RiverSession {
     ///
     /// User-initiated only — the automated insertion cycle never touches the
     /// clipboard (planning 0011). Applies nspasteboard.org marker types so
-    /// well-behaved clipboard managers skip recording the dictated content.
+    /// well-behaved clipboard managers skip recording the dictated content, and
+    /// writes the copy for this Mac only, so Universal Clipboard never carries it to
+    /// another device (`docs/research/pasteboard-current-host-only.md`).
     func copyLastTranscript(to pasteboard: NSPasteboard = .general) {
         guard let text = lastTranscript else { return }
         let item = NSPasteboardItem()
@@ -214,7 +216,8 @@ final class RiverSession {
         for rawType in Constants.pasteboardMarkerTypes {
             item.setData(Data(), forType: NSPasteboard.PasteboardType(rawType))
         }
-        pasteboard.clearContents()
+        // Replaces `clearContents()`, which would drop the option again (NSPasteboard.h).
+        pasteboard.prepareForNewContents(with: .currentHostOnly)
         pasteboard.writeObjects([item])
         // Content is never logged — only its count; see logging.md anti-pattern #4.
         logger.info("Copied last transcript to pasteboard (\(text.count, privacy: .public) chars)")

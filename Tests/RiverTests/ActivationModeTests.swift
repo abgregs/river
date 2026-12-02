@@ -6,7 +6,7 @@ struct ActivationModeTests {
     @Test("table lists all three modes with the default and non-empty copy")
     func tableComplete() {
         #expect(ActivationMode.allCases.count == 3)
-        #expect(Settings.activationMode.defaultValue == .hold)
+        #expect(Settings.activationMode.defaultValue == .singleTap)
         for mode in ActivationMode.allCases {
             #expect(!mode.label.isEmpty)
             #expect(!mode.description.isEmpty)

@@ -18,7 +18,7 @@
 | Section | Label | Control | Key | Default | PR |
 |---|---|---|---|---|---|
 | Shortcuts | Dictate | recorder | `dictationShortcut` (new; migrates `activationKeyCode`) | Right ⌥ | 8 |
-| Shortcuts | Start by | Hold / Tap / Double-tap | `activationMode` | Hold | 7 |
+| Shortcuts | Start by | Hold / Tap / Double-tap | `activationMode` | Tap (Hold until 2026-12-02, maintainer) | 7 |
 | Shortcuts | Paste last transcription | recorder | `pasteLastShortcut` (new) | ⌃⌥V | 9 |
 | Shortcuts | Copy last transcription | recorder | `copyLastShortcut` (new) | ⌃⌥C (maintainer, 2026-11-15) | 9 |
 | Shortcuts | Toggle live text | recorder | `liveTextShortcut` (new) | ⌃⌥L | 10 |
@@ -37,6 +37,7 @@
   - Choosing another model switches only once it is ready. Until then, dictation keeps using the current model. This needs per-model download state ([0026](0026_model-switch-availability.md)).
   - A choice made during a dictation starts loading at once, beside the model in use. If it is ready before the dictation ends, its row reads Waiting and the line above the table says "*Model* is ready. River switches to it after this dictation." It takes over when the dictation ends (maintainer, 2026-11-11).
   - Each row's button says "Select".
+  - Under the table, the folder line names where models are saved and the space they take, and a line after it says the models stay on the Mac if River is removed ([0038](0038_model-storage.md)).
   - No model is marked "Recommended" in `v0.3.0`, and the build adds no setting for it (maintainer, 2026-11-09, round 14).
   - Rows don't list languages, because River writes English only in `v0.3.0`; languages are deferred.
   - New models in `v0.3.0` must be English-only, unless a multilingual model is clearly better at English. The two new rows are NVIDIA Parakeet TDT v2 and Fermion Research's Phonon-2 (English-only; it needs macOS 15, and on macOS 14 its row says so).

@@ -25,7 +25,7 @@ Settings keys (the target set; declared progressively as their consumers land �
 | Key | Type | Default | Primary consumer |
 |---|---|---|---|
 | `dictationShortcut` | `Shortcut` | `Constants.defaultDictationShortcut` (Right Option) | `RiverSession` → `HotkeyManager` |
-| `activationMode` | `ActivationMode` | `Constants.defaultActivationMode` (`.hold`) | `RiverSession` → `HotkeyManager` |
+| `activationMode` | `ActivationMode` | `Constants.defaultActivationMode` (`.singleTap`) | `RiverSession` → `HotkeyManager` |
 | `pasteLastShortcut` | `Shortcut` (a combination) | `Constants.defaultPasteLastShortcut` (⌃⌥V) | `RiverSession` → `HotkeyManager.setShortcut(_:for:)` |
 | `copyLastShortcut` | `Shortcut` (a combination) | `Constants.defaultCopyLastShortcut` (⌃⌥C) | `RiverSession` → `HotkeyManager.setShortcut(_:for:)` |
 | `liveTextShortcut` | `Shortcut` (a combination) | `Constants.defaultLiveTextShortcut` (⌃⌥L) | `RiverSession` → `HotkeyManager.setShortcut(_:for:)` |
