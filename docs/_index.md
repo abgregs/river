@@ -31,13 +31,13 @@ Primary-source investigations behind a fix or a decision, each with numbered sou
 
 Concerns that cut across categories, where two rules can each be accurate yet conflict. A doc review audits one axis at a time, reading every rule that touches it together.
 
-- **Network behavior** — model downloads, Sparkle's update check, and every "offline" or "on-device" claim. · last audited: 2026-12-01
-- **Permissions and signing identity** — TCC, the capabilities, onboarding, and the dev versus Developer ID signatures. · last audited: 2026-12-01
-- **The cycle state seam** — `RiverState` transitions and every observer: menu bar, panel, sounds, hotkey. · last audited: 2026-12-01
-- **User content privacy** — audio, transcripts, logs, the clipboard, the eval corpus, and release artifacts. · last audited: 2026-12-01
-- **Model storage and lifecycle** — cache location, sizes, loading, switching, and cleanup. · last audited: 2026-12-01
-- **Bundle and release artifacts** — the Makefile, `make verify`, the release workflow's assets, the cask, and the appcast. · last audited: 2026-12-01
-- **Keyboard ownership** — which keys River takes from other apps: exclusive hot keys, Esc while recording, the listen-only tap, and macOS's own shortcuts. · last audited: 2026-12-01
+- **Network behavior** — model downloads, Sparkle's update check, and every "offline" or "on-device" claim. · last audited: 2026-12-02
+- **Permissions and signing identity** — TCC, the capabilities, onboarding, and the dev versus Developer ID signatures. · last audited: 2026-12-02
+- **The cycle state seam** — `RiverState` transitions and every observer: menu bar, panel, sounds, hotkey. · last audited: 2026-12-02
+- **User content privacy** — audio, transcripts, logs, the clipboard, the eval corpus, and release artifacts. · last audited: 2026-12-02
+- **Model storage and lifecycle** — cache location, sizes, loading, switching, and cleanup. · last audited: 2026-12-02
+- **Bundle and release artifacts** — the Makefile, `make verify`, the release workflow's assets, the cask, and the appcast. · last audited: 2026-12-02
+- **Keyboard ownership** — which keys River takes from other apps: exclusive hot keys, Esc while recording, the listen-only tap, and macOS's own shortcuts. · last audited: 2026-12-02
 
 ## Conventions of these docs
 
