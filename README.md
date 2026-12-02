@@ -14,7 +14,7 @@ Hold (or tap) a key, speak, and your words appear at the cursor — in any app y
 - Hold, Tap or Double-tap, on a shortcut you choose.
 - Text is typed straight in, so your clipboard stays as it was.
 
-Setup asks which model to use and downloads only that one into `~/Library/Application Support/River` (Whisper Small, the suggested one, is ~490 MB). Dictation never needs the network after that; the only other network use is checking for updates, which asks first.
+Setup asks which model to use and downloads only that one into `~/Library/Application Support/River` (Whisper Small, the suggested one, is ~490 MB). Dictation doesn't need the network after that, unless a model's files are damaged and River downloads them again; the only other network use is checking for updates, which asks first.
 
 ## River's promises
 
@@ -25,7 +25,7 @@ These describe River as it comes: download it, finish setup, and dictate.
 - **Light.** The model you pick is River's only large download. The smallest, Whisper Base, is 147 MB.
 - **Local.** Your voice is transcribed on your Mac, and your audio and text stay on it. River goes online only to download the model you pick and, if you agree, to check for updates.
 - **Private.** No telemetry, no analytics, no saved recordings. River keeps your last dictation in memory for Paste last, and quitting River forgets it.
-- **Out of your way.** No nags, no upsells, no notifications you didn't ask for. River speaks up only when something needs you, such as a permission to grant or text it couldn't paste.
+- **Out of your way.** No nags, no upsells, no notifications you didn't ask for. River speaks up only when something needs you, such as a permission to grant or text it couldn't paste. Every River shortcut can be moved to keys you don't use.
 - **Simple, always available.** Press a key, speak, and your words are typed at your cursor, with a few plain settings.
 - **Extras are opt-in.** Anything River adds later stays off until you turn it on. Extras never change River as it comes, and they stay out of the way if you don't want them.
 
@@ -64,7 +64,7 @@ brew uninstall --zap --cask river
    swift test               # test suite
    make install             # release + sign + install to /Applications
    ```
-3. Follow River's setup window: grant Microphone and Accessibility (and Input Monitoring, if your macOS still asks for it), then pick a model. Granting these to a self-built binary is a high-trust action — see [what you're trusting](docs/architecture/distribution.md). While River is open and able to dictate it keeps the microphone ready: the last half second of audio is held in memory and discarded continuously, and nothing is saved, transcribed, or typed until you press the key. "Only use the microphone while dictating" in Settings turns this off.
+3. Follow River's setup window: grant Microphone and Accessibility (and Input Monitoring, if your macOS still asks for it), then pick a model. Granting these to a self-built binary is a high-trust action — see [what you're trusting](docs/architecture/distribution.md). While River is open and able to dictate it keeps the microphone ready: the last half second of audio is held in memory and discarded continuously, and nothing is saved, transcribed, or typed until you press the key. Turning off "Keep the microphone ready" in Settings stops this.
 
 Contributors: start at [docs/_index.md](docs/_index.md) — conventions, architecture, and the roadmap all live there.
 
