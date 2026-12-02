@@ -59,7 +59,7 @@ Declared as typed keys on the `Settings` namespace (backed by `UserDefaults.stan
 | Key | Type | Default |
 |---|---|---|
 | `Settings.dictationShortcut` | `Shortcut` | Right Option (`mod:61`) |
-| `Settings.activationMode` | `ActivationMode` | `.hold` |
+| `Settings.activationMode` | `ActivationMode` | `.singleTap` (`.hold` until 2026-12-02) |
 | `Settings.pasteLastShortcut` | `Shortcut` (a combination) | ⌃⌥V (`key:9:ctrl,opt`) |
 | `Settings.copyLastShortcut` | `Shortcut` (a combination) | ⌃⌥C (`key:8:ctrl,opt`) |
 | `Settings.liveTextShortcut` | `Shortcut` (a combination) | ⌃⌥L (`key:37:ctrl,opt`) |
