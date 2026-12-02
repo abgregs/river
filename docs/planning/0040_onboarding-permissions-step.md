@@ -1,6 +1,6 @@
 # Planning: The Setup Wizard's Permissions Step (0040)
 
-**Status: designed after two on-device probes (2026-11-29) and built in PR 12; smoke-tested on device 2026-11-30, where on River Dev the Input Monitoring switch in System Settings showed on after the Accessibility grant alone, and the fresh-process check read it granted (maintainer, 2026-11-30).** The first step of [0040](0040_onboarding-model-step.md)'s wizard (decision 13), split from that plan to keep each doc in its size limit. Its look is in [0040_onboarding-wizard-look.md](0040_onboarding-wizard-look.md).
+**Status: designed after two on-device probes (2026-11-29) and built in PR 12; smoke-tested on device 2026-11-30, where on River Dev the Input Monitoring switch in System Settings showed on after the Accessibility grant alone, and the fresh-process check read it granted (maintainer, 2026-11-30).** The first step of [0040](0040_onboarding-model-step.md)'s wizard (decision 13); since 2026-11-30 Settings' Permissions section shows the same rows, Grant and drag panel (`PermissionRows`, [../architecture/permissions.md](../architecture/permissions.md)), split from that plan to keep each doc in its size limit. Its look is in [0040_onboarding-wizard-look.md](0040_onboarding-wizard-look.md).
 
 ## The probes
 
@@ -18,7 +18,7 @@ Two probes, separate apps with their own identities, were run on the maintainer'
 
 **What macOS answered, and what River does with it.** After the Accessibility grant alone, macOS itself reported to a fresh process that the app may receive key presses, and the tap heard them. That is macOS's own rule, read from macOS, not something River concludes from another permission. River turns on nothing: the user grants Accessibility.
 
-**Consent** (maintainer, 2026-11-29: never use a permission that wasn't communicated and prompted). The Accessibility row says both uses before the user grants it: River types the text at the cursor, and it hears the dictation shortcut in every app; Settings' Accessibility row says the same, since a re-grant after setup happens there (maintainer, 2026-11-30). The wizard's Microphone row also says the microphone stays ready while River is open, and that Settings can turn this off (`Settings.keepMicrophoneReady`, on by default; maintainer, 2026-11-30). Input Monitoring, where it is still needed, is its own row with its own Grant, which opens its list.
+**Consent** (maintainer, 2026-11-29: never use a permission that wasn't communicated and prompted). The Accessibility row says both uses before the user grants it: River types the text at the cursor, and it hears the dictation shortcut in every app; Settings' Accessibility row says the same, since a re-grant after setup happens there (maintainer, 2026-11-30). The Microphone row says what the grant enables, recording while the user dictates, and that Dictation settings choose whether the microphone also stays ready between dictations to catch the first word (`Settings.keepMicrophoneReady`, on by default): one line, the same in the wizard and Settings (maintainer, 2026-12-01). Input Monitoring, where it is still needed, is its own row with its own Grant, which opens its list.
 
 ## The step
 

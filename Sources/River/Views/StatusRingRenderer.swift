@@ -43,6 +43,7 @@ enum StatusRingRenderer {
             let arc = fraction >= 0.9999 ? StatusRing.ring : StatusRing.arc(from: 0, to: max(0.012, fraction * 2 * .pi))
             context.stroke(path(arc), with: .color(color(ring, alpha)), style: round)
         case .head(let fraction, let alpha):
+            // Past one lap the head runs round the closed ring, a third of it long.
             let end = max(0.012, fraction * 2 * .pi), span = min(end, 2 * .pi / 3), start = end - span
             if span < 0.05 {
                 // Too short to shade: a dot where the arc begins.
@@ -54,14 +55,6 @@ enum StatusRingRenderer {
                 Gradient(stops: [.init(color: color(ring, 0), location: 0), .init(color: color(ring, alpha), location: 1)]),
                 startPoint: point(StatusRing.point(at: start)), endPoint: point(StatusRing.point(at: end)))
             context.stroke(path(StatusRing.arc(from: start, to: end)), with: shading, style: round)
-        case .light(let angle, let alpha):
-            let half = Double.pi / 3, soft = 0.22 * alpha
-            let stops: [Gradient.Stop] = [(0, 0), (0.3, soft), (0.5, alpha), (0.7, soft), (1, 0)].map {
-                .init(color: color(ring, $0.1), location: $0.0)
-            }
-            let shading = GraphicsContext.Shading.linearGradient(
-                Gradient(stops: stops), startPoint: point(StatusRing.point(at: angle - half)), endPoint: point(StatusRing.point(at: angle + half)))
-            context.stroke(path(StatusRing.arc(from: angle - half, to: angle + half)), with: shading, lineWidth: width)
         case .check(let reveal):
             draw(reveal, alongX: true, range: StatusRing.checkReveal, in: &context, scale: scale) { layer in
                 layer.stroke(path(StatusRing.check), with: .color(color(ink, Constants.statusRingDone)), style: round)

@@ -3,7 +3,8 @@ import SwiftUI
 
 /// River's color tokens (planning 0028), the one place the identity's colors are
 /// spelled. The mark is monochrome everywhere, the panel included
-/// (docs/design/kawa-identity.md); the accent is the controls' tint.
+/// (docs/design/kawa-identity.md), and so are River's windows: their controls are River's own,
+/// in ink, with no accent (docs/design/color.md).
 enum Palette {
     static let charcoal = NSColor(srgbHex: 0x23262B)
     static let raisedCharcoal = NSColor(srgbHex: 0x2E3238)
@@ -12,19 +13,6 @@ enum Palette {
     static let ink = NSColor(srgbHex: 0xECEEF1)
     // Charcoal's cool hue at near white: the light floating UI's opaque tint.
     static let mist = NSColor(srgbHex: 0xF4F5F7)
-
-    // Vivid turquoise, OKLCH hue 196: 4.61:1 on white. The dark value is the hue's most vivid
-    // at lightness 0.84: 9.83:1 on charcoal.
-    static let accentLight = NSColor(srgbHex: 0x148284)
-    static let accentDark = NSColor(srgbHex: 0x00E7E9)
-    static let accent = NSColor(name: "RiverAccent") { appearance in
-        isDark(appearance) ? accentDark : accentLight
-    }
-    // Text on an accent ground: white passes on the light value; on the dark value it
-    // measures 1.54:1, so charcoal instead.
-    static let onAccent = NSColor(name: "RiverOnAccent") { appearance in
-        isDark(appearance) ? charcoal : .white
-    }
 
     // Akaneiro (茜色), madder red: River recording, the menu bar's dot while the microphone
     // records and the Settings recorder's outline and dot while it records a shortcut; and a

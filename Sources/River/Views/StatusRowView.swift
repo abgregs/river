@@ -155,12 +155,12 @@ struct StatusRowFace: View {
             Group {
                 switch glyph {
                 case .ring(let frame):
-                    StatusRingGlyph(frame: frame)
+                    StatusRingGlyph(frame: frame, size: C.statusGlyphSize)
                 case .locked:
                     Canvas { context, size in LockRenderer.draw(in: &context, size: size, ink: ink) }
                 }
             }
-            .frame(width: StatusRing.grid, height: StatusRing.grid)
+            .frame(width: C.statusGlyphSize, height: C.statusGlyphSize)
             .padding(C.statusRowGlyphInset)
             .overlay {
                 RoundedRectangle(cornerRadius: C.statusRowTileRadius, style: .continuous)

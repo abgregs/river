@@ -29,7 +29,7 @@ struct SettingsWindowSnapshotTests {
         let transcription = TranscriptionManager.withFake(loader)
         transcription.setModelLoadStateForTesting(.ready)
         appState.bind(transcription: transcription)
-        let model = SettingsWindowModel(appState: appState, capabilities: [microphone, inputMonitoring, accessibility],
+        let model = SettingsWindowModel(appState: appState, capabilities: [microphone, accessibility, inputMonitoring],
                                         updater: UpdaterManager(), shortcutHooks: { _ in .inert }, selectModel: { _ in },
                                         deleteModel: { _ in }, modelStore: transcription.store)
         model.permissionMissing = true
@@ -167,6 +167,39 @@ struct SettingsWindowSnapshotTests {
         ShortcutRecorderHooks(pause: { true }, resume: {}, check: { shortcut in
             RiverShortcut.cancelKeys.contains(shortcut) ? .usedByRiver(.cancelRecording) : answer(shortcut)
         }, save: { _ in })
+    }
+
+    // The Model section's dialogs, centred as every River dialog is (`RiverAlert`), on the
+    // window's tint as their sheet shows them.
+    @Test("write the dialogs, 2x, on light and dark appearance")
+    func writeAlertSnapshots() throws {
+        let directory = try snapshotDirectory()
+        let alerts: [(String, RiverAlert)] = [
+            ("delete", RiverAlert(symbol: "trash", title: "Delete Whisper Large v3 Turbo?",
+                                  message: "This frees 1.7 GB. You can download it again later.",
+                                  actions: [.init(title: "Cancel", role: .cancel), .init(title: "Delete model", role: .destructive)])),
+            ("delete-failed", RiverAlert(symbol: "exclamationmark.triangle", title: "Couldn’t delete Whisper Large v3 Turbo",
+                                         message: "You don’t have permission to remove the model’s folder.",
+                                         actions: [.init(title: "OK", role: .confirm)])),
+        ]
+        for (name, alert) in alerts {
+            for appearance in Self.appearances {
+                let view = RiverAlertView(alert: alert) {}.background(Color(nsColor: Palette.windowTint))
+                let host = NSHostingView(rootView: view)
+                let size = host.fittingSize
+                let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+                                      backing: .buffered, defer: false)
+                window.appearance = NSAppearance(named: appearance.appearance)
+                host.frame = NSRect(origin: .zero, size: size)
+                window.contentView = host
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+                let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                host.cacheDisplay(in: host.bounds, to: rep)
+                let data = try #require(rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]))
+                try data.write(to: directory.appendingPathComponent("settings-alert-\(name)-\(appearance.name).png"))
+            }
+        }
     }
 
     private func snapshotDirectory() throws -> URL {

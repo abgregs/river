@@ -1,25 +1,33 @@
 import Testing
 @testable import River
 
-/// The trial dictation's words (planning 0040, decision 11). Its own file, as the step is its
-/// own view, so the trial comes out cleanly if the maintainer drops it.
-@Suite("Setup wizard Try it")
+@Suite("SetupTryItStep")
 struct SetupTryItTests {
-    // Without this the field could say Hold to a user who picked Tap on the step before, and
-    // their trial would start and stop at the wrong moments.
-    @Test("how to start names the shortcut and the gesture of the mode chosen", arguments: [
-        (ActivationMode.hold, "Hold Right ⌥, say a sentence, and release."),
-        (.singleTap, "Tap Right ⌥, say a sentence, and tap it again."),
-        (.doubleTap, "Double-tap Right ⌥, say a sentence, and tap it once."),
-    ])
-    func how(_ mode: ActivationMode, _ expected: String) {
-        #expect(SetupTryItStep.how(mode: mode, shortcut: "Right ⌥") == expected)
+    // Without this the field's hint could name another key or the wrong motion, so the user
+    // would do something other than what starts a dictation.
+    @Test("the hint says how to start one dictation in each mode, with the shortcut chosen")
+    func hintFollowsTheMode() {
+        #expect(SetupTryItStep.how(mode: .hold, shortcut: "Right ⌥") == "Hold Right ⌥, say a sentence, and release.")
+        #expect(SetupTryItStep.how(mode: .singleTap, shortcut: "Right ⌥") == "Tap Right ⌥, say a sentence, and tap it again.")
+        #expect(SetupTryItStep.how(mode: .doubleTap, shortcut: "Right ⌥") == "Double-tap Right ⌥, say a sentence, and tap it once.")
     }
 
-    // Without this a download at 99.6 % would read 100 % while the trial is still off.
-    @Test("the download's share rounds down, so it never reads 100 % before the model is ready")
-    func downloadRoundsDown() {
-        #expect(SetupTryItStep.waiting(state: .downloading, label: "Whisper Small", fraction: 0.996)
-            .hasPrefix("Whisper Small is downloading, 99%."))
+    // Without this the line would read as if the user could go on, or never say when they can.
+    @Test("the shortcut step's wait says Continue waits for the model, with its progress")
+    func shortcutWaitNamesContinue() {
+        #expect(SetupModelWait.waiting(state: .downloading, label: "Whisper Small", fraction: 0.996, step: .shortcut)
+                == "Whisper Small is downloading, 99%. Continue opens once it’s ready.")
+        #expect(SetupModelWait.waiting(state: .loading, label: "Whisper Small", fraction: nil, step: .shortcut)
+                == "Whisper Small is getting ready. Continue opens in a moment.")
+        #expect(SetupModelWait.waiting(state: .failed, label: "Whisper Small", fraction: nil, step: .shortcut)
+                == "Whisper Small couldn’t load.")
+    }
+
+    // Without this a model changed in Settings after setup would leave the trial's field dimmed
+    // with no reason given.
+    @Test("the last step's wait says when the trial can start")
+    func trialWaitNamesTheTrial() {
+        #expect(SetupModelWait.waiting(state: .downloading, label: "Whisper Small", fraction: 0.996, step: .tryIt)
+                == "Whisper Small is downloading, 99%. You can try it as soon as it’s ready.")
     }
 }

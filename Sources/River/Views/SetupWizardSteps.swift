@@ -113,10 +113,8 @@ private struct SetupStepNode: View {
                 Circle().strokeBorder(ink.color, lineWidth: 1.5)
                 number
             case .done:
-                Circle().fill(ink.color)
-                SetupStepCheck()
-                    .stroke(Color(nsColor: Palette.windowTint), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                    .frame(width: 11, height: 11)
+                // The last step's check marks setup finishing, so it draws itself in on arrival.
+                SetupDoneNode(animates: step.step == .tryIt)
             case .filling(let share):
                 // The download's drawing at the share granted: the track, the arc and its head.
                 SetupNodeRing(frame: StatusRingFrame(layers: [.init(opacity: 1, marks: StatusRing.download(share, breath: 0))], akane: 0))
@@ -187,6 +185,46 @@ private struct SetupModelRing: View {
 }
 
 /// A done node's check, in an 11 pt box.
+/// A done node: the filled circle with its check. The last step's comes in as setup finishes,
+/// with the status ring's ready pace: the circle fills, then the check draws from its short
+/// stroke to its long one. Under Reduce Motion it is there at once.
+private struct SetupDoneNode: View {
+    let animates: Bool
+    @State private var isFilled: Bool
+    @State private var drawn: Double
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(animates: Bool) {
+        self.animates = animates
+        _isFilled = State(initialValue: !animates)
+        _drawn = State(initialValue: animates ? 0 : 1)
+    }
+
+    var body: some View {
+        let ink = SettingsInk(colorScheme)
+        ZStack {
+            Circle().strokeBorder(ink.color, lineWidth: 1.5)
+            Circle().fill(ink.color).opacity(isFilled ? 1 : 0)
+            SetupStepCheck()
+                .trim(from: 0, to: drawn)
+                .stroke(Color(nsColor: Palette.windowTint), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                .frame(width: 11, height: 11)
+        }
+        .onAppear {
+            guard animates, !isFilled else { return }
+            if reduceMotion {
+                isFilled = true
+                drawn = 1
+                return
+            }
+            withAnimation(.easeOut(duration: Constants.statusRingSettleSeconds)) { isFilled = true }
+            withAnimation(.easeInOut(duration: Constants.statusRingCheckSeconds)
+                .delay(Constants.statusRingSettleSeconds + Constants.statusRingCheckDelaySeconds)) { drawn = 1 }
+        }
+    }
+}
+
 private struct SetupStepCheck: Shape {
     func path(in rect: CGRect) -> Path {
         let scale = min(rect.width, rect.height) / 11

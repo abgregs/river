@@ -9,17 +9,22 @@ import SwiftUI
 /// as a settings window's should be. It opens on Permissions while one is missing, then on
 /// Shortcuts while the dictation shortcut fails to register, grows for the Model section, and
 /// rechecks the permissions each time it comes forward, since the user grants them in System
-/// Settings and comes back.
+/// Settings and comes back. While Permissions is on screen it follows them as the setup wizard
+/// does (`PermissionGrantsDriver`): a recheck each second and the drag panel after a Grant.
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: SettingsWindowModel
     private var window: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
+    private var grantsDriver: PermissionGrantsDriver?
 
+    /// `capabilities` in the order the Permissions section shows them: Microphone,
+    /// Accessibility, Input Monitoring.
     init(appState: AppState, capabilities: [any Capability], updater: UpdaterManager, reach: WindowReach) {
         model = SettingsWindowModel(appState: appState, capabilities: capabilities, updater: updater,
                                     shortcutHooks: reach.shortcutHooks, selectModel: reach.selectModel,
-                                    deleteModel: reach.deleteModel, modelStore: reach.modelStore())
+                                    deleteModel: reach.deleteModel, modelStore: reach.modelStore(),
+                                    reopen: { AppRelaunch.relaunch() })
     }
 
     /// Follows the permissions for the rail's badge. Idempotent.
@@ -66,6 +71,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.center()
         self.window = window
         observeSection()
+        let driver = PermissionGrantsDriver(
+            grants: model.grants,
+            isOnScreen: { [weak self] in
+                guard let self, let window = self.window else { return false }
+                return window.isVisible && self.model.section == .permissions
+            },
+            bringForward: { [weak self] in self?.show() })
+        grantsDriver = driver
+        driver.start()
         return window
     }
 
@@ -93,9 +107,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
-        let capabilities = model.capabilities
-        Task { @MainActor in
-            for capability in capabilities { await capability.recheck() }
-        }
+        grantsDriver?.recheck()
     }
 }

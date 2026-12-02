@@ -68,7 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let updater = UpdaterManager()
 
     private(set) lazy var settingsWindow: SettingsWindowController = {
-        SettingsWindowController(appState: appState, capabilities: capabilities, updater: updater, reach: reach)
+        SettingsWindowController(appState: appState, capabilities: [microphone, accessibility, inputMonitoring],
+                                 updater: updater, reach: reach)
     }()
 
     // What the Settings window and the setup wizard reach (`WindowReach`): built from closures

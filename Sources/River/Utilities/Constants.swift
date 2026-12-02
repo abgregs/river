@@ -444,14 +444,14 @@ enum Constants {
     static let wizardOpeningDecaySeconds: Double = 1.6
     static let wizardOpeningRingEndSeconds: ClosedRange<Double> = 2.4...3.7
     // Its pace, in seconds from the window opening: the mark fades in, holds, and fades out
-    // evenly with the ring; the field is still for a moment; then the first step fades in, and
-    // the opening ends. Under Reduce Motion, no drop: the mark fades in, holds and fades out.
+    // evenly with the ring; the first step fades in as soon as the mark has gone, over the ring's
+    // last fade, and the opening ends (maintainer, 2026-12-01: no still moment between them). Under Reduce Motion, no drop: the mark fades in, holds and fades out.
     // A launch that resumes setup fades its step in instead.
     static let wizardOpeningMarkInSeconds: Double = 0.35
     static let wizardOpeningMarkFadeSeconds: ClosedRange<Double> = 1.0...3.9
-    static let wizardOpeningRevealAtSeconds: Double = 4.5
+    static let wizardOpeningRevealAtSeconds: Double = 4.0
     static let wizardOpeningRevealSeconds: Double = 0.7
-    static let wizardOpeningEndSeconds: Double = 5.2
+    static let wizardOpeningEndSeconds: Double = 4.7
     static let wizardOpeningStillMarkInSeconds: Double = 0.2
     static let wizardOpeningStillMarkFadeSeconds: ClosedRange<Double> = 1.2...1.4
     static let wizardOpeningStillRevealAtSeconds: Double = 1.5
@@ -516,6 +516,12 @@ enum Constants {
     static let kawaReducedFadeSeconds: Double = 0.2
 
     // The model's status ring (planning 0004), on the mark's 14 pt grid. `StatusRing` reads them.
+    // Beside a line of text, in Settings, the setup wizard, the status row and the menu, the grid
+    // is drawn 18.5 pt, so the ring's circle is about 13 pt across (2026-12-01, round 2).
+    static let statusGlyphSize: Double = 18.5
+    // A model row's In use (Ready in the setup wizard): the plain check beside its word, at the
+    // ring's circle's size (2026-12-01, round 4; was 11 pt).
+    static let statusCheckSize: Double = 13
     static let statusRingRadius: Double = 4.9
     static let statusRingStroke: Double = 1.1
     // Strengths, as opacity of the ring's colour: the track still to come, the arc that has
@@ -536,14 +542,17 @@ enum Constants {
     static let statusRingBreathSeconds: Double = 2.8
     static let statusRingBreathDepth: Double = 0.2
     static let statusRingReducedPulse: Double = 0.17
-    // Preparing's light: from rest at the top, up to a turn every `statusRingLightTurnSeconds`
-    // over `statusRingLightRampSeconds`. The closed arc hands over to it over the hand-off.
-    static let statusRingLightTurnSeconds: Double = 2.4
-    static let statusRingLightRampSeconds: Double = 0.8
+    // Preparing: the download's head carries on round the full ring from where the download
+    // left it, up to a lap every `statusRingPreparingLapSeconds` over
+    // `statusRingPreparingRampSeconds` (maintainer, 2026-12-01: steady laps read as waiting, the
+    // arc's fill as progress; was a wider light turning every 2.4 s).
+    static let statusRingPreparingLapSeconds: Double = 2
+    static let statusRingPreparingRampSeconds: Double = 0.8
+    // Under Reduce Motion, the download fades to preparing's pulse over this.
     static let statusRingHandOffSeconds: Double = 0.6
-    // Ready: the ring rises to done and the light fades, and the check is revealed after the delay.
+    // Ready: the ring rises to done and preparing's head fades, and the check is revealed after the delay.
     static let statusRingReadyRingSeconds: Double = 0.45
-    static let statusRingReadyLightOutSeconds: Double = 0.35
+    static let statusRingReadyHeadOutSeconds: Double = 0.35
     static let statusRingCheckDelaySeconds: Double = 0.15
     static let statusRingCheckSeconds: Double = 0.4
     // A failed load: the breath (or the light) settles, then the ring turns akane, then the
@@ -568,12 +577,12 @@ enum Constants {
     // comes in; the two overlap. 0.1 s read as jarring on device (maintainer, 2026-11-25: "closer
     // to a half second").
     static let statusInterruptedFadeSeconds: Double = 0.5
-    // The row (maintainer, size B, 2026-11-24): the glyph inset 6 pt in a 26 pt tile with a hairline
-    // on its edge, the tile padded 5 pt inside the surface, so the row is 36 pt tall and its corner,
+    // The row (maintainer, size B, 2026-11-24): the glyph (`statusGlyphSize`) inset 3.75 pt in a
+    // 26 pt tile with a hairline on its edge, the tile padded 5 pt inside the surface, so the row is 36 pt tall and its corner,
     // the tile's plus the padding, is 11 pt, the mark's panel's. The words 10 pt after the tile, at
     // 13 pt, the detail 6 pt after them, 14 pt to the end.
-    static let statusRowGlyphInset: Double = 6
-    static let statusRowTile: Double = StatusRing.grid + 2 * statusRowGlyphInset
+    static let statusRowGlyphInset: Double = 3.75
+    static let statusRowTile: Double = statusGlyphSize + 2 * statusRowGlyphInset
     static let statusRowPadding: Double = 5
     static let statusRowHeight: Double = statusRowTile + 2 * statusRowPadding
     static let statusRowTileRadius: Double = 6
@@ -703,7 +712,7 @@ enum Constants {
     // The model's status ring (planning 0004): its 14 pt grid drawn this size, centred in the
     // menu bar glyph's box, and beside the menu's status line, as the study draws them.
     static let menuBarRingSize: Double = 16
-    static let menuStatusRingSize: Double = 12
+    static let menuStatusRingSize: Double = statusGlyphSize
 
     // App icon: 川 in ink on a deep charcoal squircle (maintainer, 2026-10-29; ground darkened
     // 2026-11-19, docs/design/kawa-identity.md), drawn on Apple's 1024 grid where the

@@ -13,3 +13,4 @@ How River is structured and why. Read in order on a first pass; reference indivi
 - [configuration.md](configuration.md) — `Constants` vs. `SettingsStore`; live-apply via session subscription
 - [distribution.md](distribution.md) — signed `.app` bundle, DMG, Homebrew cask; the role of the developer signing identity vs. the local dev identity
 - [release-pipeline.md](release-pipeline.md) — the `v*`-tag GitHub Action that builds, signs, notarizes, and publishes a release DMG + checksum; required secrets and how to cut a release
+- [release-troubleshooting.md](release-troubleshooting.md) — release test runs with a suffixed pre-release tag, and known pipeline failures (notarytool's 403, a pre-release not bumping the tap)

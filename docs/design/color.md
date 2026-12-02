@@ -1,10 +1,10 @@
 # Design: Color
 
-The roles River's colors play, what the one accent means, and how a new surface chooses color. The tokens live in `Palette` (`Sources/River/Views/Palette.swift`); every value below was measured on 2026-09-26, the dark accent on 2026-10-09, the opaque HUD surfaces on 2026-11-04, and the menu bar's red modelled on 2026-11-04 (WCAG 2.x contrast; OKLCH from the sRGB hex). Read before adding color to any surface.
+The roles River's colors play, why River has no accent, and how a new surface chooses color. The tokens live in `Palette` (`Sources/River/Views/Palette.swift`); every value below was measured on 2026-09-26, the opaque HUD surfaces on 2026-11-04, and the menu bar's red modelled on 2026-11-04 (WCAG 2.x contrast; OKLCH from the sRGB hex). Read before adding color to any surface.
 
 ## The system in one sentence
 
-Charcoal and ink carry everything, the mark included; one turquoise accent means **on**: a control you have switched on or are acting on. The one other hue is akane: River recording, and a dictation that didn't go through (below).
+Charcoal and ink carry everything, the mark and the windows' controls included. The one hue is akane: River recording, and a dictation that didn't go through (below).
 
 ## Tokens
 
@@ -15,44 +15,24 @@ Charcoal and ink carry everything, the mark included; one turquoise accent means
 | `deepCharcoal` | `#101215` | 18.0% 0.007 261 | The dark HUD's opaque tint and the app icon's ground: charcoal's hue, darker |
 | `mist` | `#F4F5F7` | 97.0% 0.003 265 | The light HUD's opaque tint: charcoal's cool hue at near white |
 | `ink` | `#ECEEF1` | 94.8% 0.005 258 | Every mark and all text on charcoal, the dark HUD included |
-| `accentDark` | `#00E7E9` | 84.1% 0.143 196 | The accent on dark surfaces |
-| `accentLight` | `#148284` | 55.2% 0.090 197 | The accent on light surfaces |
-| `accent` | dynamic | — | Resolves to the light or dark value per appearance; set as a window's tint by no window since PR 12 (see Where it appears) |
-| `onAccent` | dynamic | — | Text on an accent fill: white on the light value, charcoal on the dark |
 | `akane` / `akaneOnDark` | `#B13546` / `#DD6871` | 51.8% 0.159 17 / 66% 0.147 17 | River recording: the menu bar's dot on a light and on a dark bar, and the Settings recorder's outline and dot (`recording` resolves between them); and the status ring of a dictation that didn't go through (a model that couldn't load, a cycle error, text River couldn't type); see Status colors |
 
-## What the accent means: on
+## No accent
 
-The accent marks something that is **on right now**: a control you turned on. It answers "what is engaged, what did I turn on", and nothing else.
+River has no accent color (maintainer, 2026-11-30). The turquoise that meant **on** (`#148284` on light grounds, `#00E7E9` on dark, OKLCH hue 196, chosen in [identity-studies.md](identity-studies.md)) is gone from `Palette`, with its `onAccent`.
+**Why:** this replaces "one turquoise accent means on". By 2026-11-30 nothing read it: the menu bar matched the other icons from 2026-10-15, the panel went monochrome on 2026-11-02, Settings' controls are River's own in strengths of ink ([../planning/0036_settings-and-shortcuts.md](../planning/0036_settings-and-shortcuts.md)), and the old onboarding window, the last to set it as a tint, was replaced by the setup wizard, whose controls are Settings' ([../planning/0040_onboarding-model-step.md](../planning/0040_onboarding-model-step.md)).
 
-**Where it appears**
-
-- **Controls, through the SwiftUI tint**: a switch that is on, a selected row or segment, the one primary button in a view, links. The color stays as long as the state holds; it is the state, not an event. **No window sets the tint since PR 12:** the old onboarding window (`OnboardingCoordinator`) was the last, and the setup wizard that replaced it, like Settings, draws River's monochrome controls (`SettingsControls.swift`), whose menus, focus ring and selected text keep the system's accent. Open: whether `accent` keeps a use in the app's windows.
-- **Platform-drawn progress** in the app's windows, which macOS tints from the tint in effect, the system's accent while no window sets River's.
-
-**Where it never appears**
-
-- **The floating panel.** The mark and the Glass recording indicator draw in the HUD's text color (`ink` or `charcoal`) at a few strengths, from the press until the panel fades ([kawa-identity.md](kawa-identity.md)).
-  **Why:** revised 2026-11-02 with the kawa identity, on the maintainer's direction that the panel be monochrome (2026-10-29). From 2026-10-14 the mark took the accent while River recorded or transcribed, one color for "River is on" ([stones-identity.md](stones-identity.md)); with 川 the panel says it in motion and in the ink's strength instead: muted strokes while River waits, the style's layer once it hears you. An accent glow offered in the motion study was dropped with the glow (2026-10-30).
-- **River getting ready.** The model's download and preparation stay neutral: the status ring in the HUD's text color in the indicator's place, in Settings' label color, and in one tone in the menu bar ([../planning/0004_model-loading-indicator.md](../planning/0004_model-loading-indicator.md)). A wait is not something you turned on.
-- **Status.** Errors, warnings, and success are not "on". See Status below.
-- **Confirmation flashes.** A setting that was just changed does not flash turquoise; the switch staying on is the confirmation.
-- **The menu bar, and the app icon.** Every menu bar glyph is the mark the system paints white or black like the icons beside it, with one exception, the recording dot (Status colors); the icon is ink on deep charcoal, with no accent "for now" ([identity-studies.md](identity-studies.md)). If the accent ever reaches the icon, the website, or the DMG, it is brand color outside the app's interface, where no state is implied.
+- **What is on** is said by River's monochrome controls, in strengths of the text color: a switch that is on fills with solid ink (`SettingsControls.swift`). Nothing flashes: the switch staying on is the confirmation.
+- **The system's accent** stays where macOS draws it: menus, the focus ring, selected text, and platform-drawn progress.
+- **The panel, River getting ready, status, the menu bar and the app icon** take no state color beyond akane: the mark and the status ring draw in the HUD's text color, in Settings' label color, and in one tone in the menu bar ([kawa-identity.md](kawa-identity.md), [../planning/0004_model-loading-indicator.md](../planning/0004_model-loading-indicator.md)). Every menu bar glyph is the mark the system paints white or black like the icons beside it, with one exception, the recording dot (Status colors).
   **Why:** revised 2026-10-15. The Active bars shipped in the accent, an image per Light and Dark mode, but the menu bar takes its look from the wallpaper behind it, not from the mode: in Light mode over a dark wallpaper the bar turned a mid blue-grey, every other icon went white, and the light accent measured about 1.5:1 there (white: 3.0:1). The maintainer chose to match the other icons.
-- **Decoration.** No accent backgrounds, gradients, section headers, large fills, or static text. Accent text that does nothing reads as clickable.
-
-## Which value to use
-
-- **The HUD** takes no accent since 2026-11-02: `Palette.HUD` carries the tint and the text color per appearance, and the mark draws in the text color (see The HUD surface below).
-- **App windows** (Settings, the setup wizard, menus) follow the system appearance, so where they take River's accent it is the dynamic `accent`: `accentLight` measures 4.61:1 on white.
-- **Text on an accent fill** uses `onAccent`: white on `accentLight` is 4.61:1; on `accentDark` white is 1.54:1 and fails, so the dark value takes charcoal (9.83:1).
-- Never `accentLight` on charcoal or `accentDark` on white; measure any new pairing before shipping it.
+- **No decoration:** no colored backgrounds, gradients, section headers, large fills, or colored static text.
 
 ## Neutrals and text
 
 - **HUD:** `ink` on `deepCharcoal` measures 16.14:1 and `charcoal` on `mist` 13.91:1, the same over any desktop now that the surface is opaque. Secondary text (a status's detail) is the text color at 80% (`hudSecondaryTextOpacity`): 10.51:1 on the dark tint and 7.49:1 on the light one. `PaletteTests` holds both to 4.5:1 on the tint.
   **Why:** revised 2026-10-16. It used the system `.secondary`, which renders the text color at 50%: about 3.0:1 on the light surface and 3.71:1 on the dark one's lightest measured ground. In the worst case the light surface needs 70% and the dark 80%, so one value covers both.
-- **App windows:** platform label colors (`.primary`, `.secondary`) on system backgrounds. Do not paint windows charcoal; platform first ([direction.md](direction.md)).
+- **App windows:** Settings and the setup wizard draw on River's window tint (`Palette.windowTint`, the HUD's tint per appearance) in its text color at strengths (`SettingsInk`), and follow the system appearance ([../planning/0036_settings-and-shortcuts.md](../planning/0036_settings-and-shortcuts.md)).
 
 ## The HUD surface
 
@@ -103,11 +83,11 @@ Since 2026-11-27 text River couldn't type shows that akane ring too, whether a p
 
 Since 2026-11-28 akane is also the Settings window's close button, which River draws ([../planning/0036_settings-and-shortcuts.md](../planning/0036_settings-and-shortcuts.md)): the one red among the three window buttons, where macOS has its own red (maintainer, 2026-11-28).
 
-Since 2026-11-24 every cycle error but a refused permission shows that same akane ring in its status: the dictation didn't go through ([../planning/0018_transient-error-toasts.md](../planning/0018_transient-error-toasts.md)); a refused permission shows a lock in the text color, since nothing failed. Otherwise the menu bar warning for a cycle error is a template symbol. When a feature genuinely needs one, use the macOS system colors, which adapt to appearance and Increase Contrast: red for errors and destructive actions, orange for warnings. Success gets no color; the typed text is the confirmation. Never system teal or cyan: teal sits at hue 217, 21° from the accent's 196, close enough to read as River's own color.
+Since 2026-11-24 every cycle error but a refused permission shows that same akane ring in its status: the dictation didn't go through ([../planning/0018_transient-error-toasts.md](../planning/0018_transient-error-toasts.md)); a refused permission shows a lock in the text color, since nothing failed. Otherwise the menu bar warning for a cycle error is a template symbol. When a feature genuinely needs one, use the macOS system colors, which adapt to appearance and Increase Contrast: red for errors and destructive actions, orange for warnings. Success gets no color; the typed text is the confirmation.
 
 ## Adding a color
 
-Only when two things must be told apart at a glance and shape, text, or position cannot do it. Record the decision here as a revision, as round ten did for the meter ([pixel-identity.md](pixel-identity.md)) and the stones identity did for the accent's meaning ([stones-identity.md](stones-identity.md)). A new hue sits more than 15° from 196 and is measured against every surface it renders on. Color is never the only cue.
+Only when two things must be told apart at a glance and shape, text, or position cannot do it. Record the decision here as a revision, as round ten did for the meter ([pixel-identity.md](pixel-identity.md)) and the stones identity did for the accent's meaning ([stones-identity.md](stones-identity.md)), since retired. A new hue is measured against every surface it renders on. Color is never the only cue.
 
 ## Future surfaces
 
@@ -115,7 +95,7 @@ Only when two things must be told apart at a glance and shape, text, or position
 |---|---|
 | Settings window | Monochrome controls, strengths of ink ([../planning/0036_settings-and-shortcuts.md](../planning/0036_settings-and-shortcuts.md)); the system accent only in its menus, the focus ring and selected text; akane while the recorder records |
 | Snippets | Platform selection; no per-snippet color coding |
-| Streaming text in the panel | The HUD's text color (`ink` or `charcoal`). A candidate under the earlier rule, open since the panel went monochrome (2026-11-02): words still being recognized in the accent (your voice, live), turning the text color once committed |
+| Streaming text in the panel | The HUD's text color (`ink` or `charcoal`). The earlier candidate, words still being recognized in the accent, went with the accent (2026-11-30) |
 | History | Neutral; platform selection |
 | Download progress | Built 2026-11-21 ([0004](../planning/0004_model-loading-indicator.md)): the status ring's arc in the HUD's text color, in Settings' label color, and in one tone in the menu bar |
 | Errors and warnings | Since 2026-11-24 the status's akane ring round an exclamation mark for a dictation that didn't go through, and a lock in the HUD's text color for a refused permission; the menu bar's cycle error keeps its template symbol. **Why:** the error toasts became statuses with Couldn't load the model's mark ([0018](../planning/0018_transient-error-toasts.md)) |
@@ -123,7 +103,7 @@ Only when two things must be told apart at a glance and shape, text, or position
 ## Related
 
 - [kawa-identity.md](kawa-identity.md) — the identity that took the accent out of the panel, and the menu bar's recording dot
-- [stones-identity.md](stones-identity.md) — the identity that widened the accent to "River is on"
-- [pixel-identity.md](pixel-identity.md) — the round that put the accent on the live meter
-- [identity-studies.md](identity-studies.md) — how the turquoise was chosen, and the measured variants
+- [stones-identity.md](stones-identity.md) — the identity that widened the accent to "River is on" (history)
+- [pixel-identity.md](pixel-identity.md) — the round that put the accent on the live meter (history)
+- [identity-studies.md](identity-studies.md) — how the turquoise was chosen, and the measured variants (history)
 - [direction.md](direction.md) — the principles this serves: platform first, quiet by default

@@ -202,13 +202,37 @@ struct SetupWizardPresentationTests {
     }
 
     // Without this onboarding could end on a model that then fails, leaving a new user with
-    // a first dictation that is kept and never typed (decision 3).
-    @Test("Done waits for the model to be ready", arguments: [ModelLoadState.notChosen, .downloading, .loading, .failed])
-    func doneWaitsForTheModel(_ state: ModelLoadState) {
-        let waiting = Self.footer(.tryIt, model: state)
-        #expect(waiting.primary == .done)
+    // a first dictation that is kept and never typed (decision 3): the shortcut's Continue
+    // finishes setup, so it waits for the model.
+    @Test("the shortcut's Continue waits for the model to be ready", arguments: [ModelLoadState.notChosen, .downloading, .loading, .failed])
+    func shortcutWaitsForTheModel(_ state: ModelLoadState) {
+        let waiting = Self.footer(.shortcut, model: state)
+        #expect(waiting.primary == .next)
         #expect(!waiting.isPrimaryEnabled)
-        #expect(Self.footer(.tryIt, model: .ready).isPrimaryEnabled)
+        #expect(Self.footer(.shortcut, model: .ready).isPrimaryEnabled)
+    }
+
+    // Without this a model changed in Settings on the last step would trap the user in a
+    // window whose setup is already complete.
+    @Test("Done closes the last step whatever the model is doing", arguments: [ModelLoadState.downloading, .loading, .failed, .ready])
+    func doneNeverWaits(_ state: ModelLoadState) {
+        let footer = Self.footer(.tryIt, model: state)
+        #expect(footer.primary == .done)
+        #expect(footer.isPrimaryEnabled)
+    }
+
+    // Without this the last step's node would show a number on arrival, though setup is
+    // complete the moment the user reaches it.
+    @Test("the last step is a check once setup is complete, and its name is All set")
+    func lastStepIsDoneOnceComplete() {
+        let progress = OnboardingProgress(completedSteps: ["permissions"]).completing(.shortcut)
+        let last = Presentation.steps(current: .tryIt, progress: progress, facts: Self.facts(model: .ready))
+            .first { $0.step == .tryIt }!
+        #expect(last.node == .done)
+        #expect(last.isCurrent)
+        #expect(OnboardingStep.tryIt.label == "All set")
+        let before = Self.step(.tryIt, current: .shortcut, completed: [.permissions], facts: Self.facts(model: .ready))
+        #expect(before.node == .upcoming)
     }
 
     // Without this a status change from System Settings would lose which permissions this

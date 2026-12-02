@@ -5,18 +5,29 @@ import SwiftUI
 /// a Mac where macOS still needs it; then the note that says what happens next.
 struct SetupPermissionsStep: View {
     let model: SetupWizardModel
+
+    var body: some View {
+        PermissionRows(grants: model.grants)
+    }
+}
+
+/// The permission rows and the note under them, in the setup wizard and in Settings'
+/// Permissions section: one way to ask for, explain and notice each permission. Settings, which
+/// has no footer, offers Reopen River in the note when River couldn't reopen by itself.
+struct PermissionRows: View {
+    let grants: PermissionGrants
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let ink = SettingsInk(colorScheme)
-        let permissions = model.permissions
+        let permissions = grants.permissions
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(permissions.shownIndices.enumerated()), id: \.element) { position, index in
                 SetupPermissionRow(permission: permissions.permissions[index], divider: position > 0) {
-                    model.grant(index)
+                    grants.grant(index)
                 }
             }
-            if let note = model.permissionsNote {
+            if let note = grants.note {
                 HStack(spacing: 12) {
                     if permissions.needsReopen && !permissions.reopenFailed {
                         ProgressView().controlSize(.small)
@@ -24,6 +35,10 @@ struct SetupPermissionsStep: View {
                     Text(note)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
+                    if grants.place == .settings && permissions.needsReopen && permissions.reopenFailed {
+                        Button("Reopen River", action: grants.reopenByHand)
+                            .buttonStyle(RiverBezelButtonStyle())
+                    }
                 }
                 .padding(.vertical, 11)
                 .padding(.horizontal, 12)
@@ -47,8 +62,9 @@ private struct SetupPermissionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(permission.name)
                     .fontWeight(.medium)
-                // A status River couldn't read is never shown as granted; it says so instead.
-                Text(permission.status == .unknown ? "\(permission.usage) River couldn’t confirm this one." : permission.usage)
+                // The same line whatever the status: what River uses the permission for. A status
+                // River couldn't read is never shown as granted; its row offers Grant.
+                Text(permission.usage)
                     .font(.system(size: 11))
                     .foregroundStyle(ink.secondary)
             }
@@ -61,7 +77,7 @@ private struct SetupPermissionRow: View {
                 .foregroundStyle(ink.opacity(0.86))
                 .accessibilityElement(children: .combine)
             } else {
-                Button("Grant…", action: grant)
+                Button("Grant", action: grant)
                     .buttonStyle(RiverBezelButtonStyle())
                     .accessibilityLabel("Grant \(permission.name)")
             }

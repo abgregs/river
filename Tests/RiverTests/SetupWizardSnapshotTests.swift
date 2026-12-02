@@ -30,7 +30,8 @@ struct SetupWizardSnapshotTests {
         let directory = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["RIVER_SNAPSHOT_DIR"]))
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let shots = [
-            Shot(name: "permissions-none", statuses: [.denied, .denied, .denied]),
+            // As a first run reads them: Microphone not yet asked (`.unknown`), the others off.
+            Shot(name: "permissions-none", statuses: [.unknown, .denied, .denied]),
             Shot(name: "permissions-microphone", statuses: [.granted, .denied, .denied]),
             Shot(name: "permissions-system-settings-open", statuses: [.granted, .denied, .denied], pending: "Accessibility"),
             Shot(name: "permissions-both", statuses: [.granted, .denied, .denied], then: [.granted, .granted, .granted]),
@@ -97,7 +98,9 @@ struct SetupWizardSnapshotTests {
         accessibility.setStatusForTesting(shot.statuses[1])
         let inputMonitoring = InputMonitoringCapability()
         inputMonitoring.setStatusForTesting(shot.statuses[2])
-        let progress = OnboardingProgress(completedSteps: OnboardingStep.allCases.prefix(shot.step.number - 1).map(\.rawValue))
+        // The steps before this one confirmed, as Continue saves them: the last step is reached
+        // with the shortcut confirmed, so with setup complete.
+        let progress = OnboardingStep.allCases.prefix(shot.step.number - 1).reduce(OnboardingProgress()) { $0.completing($1) }
         let appState = AppState()
         if let state = shot.modelState {
             appState.apply(modelSelection: ModelSelection(inUse: Constants.defaultModel, inUseState: state, next: nil))

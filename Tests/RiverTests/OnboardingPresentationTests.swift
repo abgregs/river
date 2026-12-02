@@ -142,4 +142,50 @@ struct OnboardingPresentationTests {
         #expect(env.progress.isComplete)
         #expect(env.presenter.closed == 1)
     }
+
+    // Without this setup would finish only at Done, or the window would close on the user before
+    // they see All set and the trial (maintainer, 2026-12-01).
+    @Test("the shortcut's Continue saves setup complete and keeps the wizard open on All set")
+    func shortcutContinueFinishes() throws {
+        let env = Env(modelState: .ready, completed: [.permissions])
+        env.coordinator.presentIfNeeded()
+        let model = try #require(env.presenter.opened.first)
+        #expect(model.step == .shortcut)
+        model.performPrimary()
+        #expect(env.progress.isComplete)
+        #expect(model.progress.isComplete)
+        #expect(model.step == .tryIt)
+        #expect(env.presenter.closed == 0)
+        model.closeWhenComplete()
+        #expect(env.presenter.closed == 1)
+    }
+
+    // Without this a permission lost on All set would send the open wizard back through steps
+    // already finished, while Settings comes forward for the same permission (decision 8).
+    @Test("a permission lost on All set leaves the wizard there and brings Settings forward")
+    func lostGrantAfterSetupGoesToSettings() throws {
+        let env = Env(modelState: .ready, completed: [.permissions])
+        env.coordinator.presentIfNeeded()
+        let model = try #require(env.presenter.opened.first)
+        model.performPrimary()
+        #expect(model.step == .tryIt)
+        env.capabilities[1].set(.denied)
+        model.apply(statuses: env.capabilities.map(\.currentStatus))
+        #expect(model.step == .tryIt)
+        #expect(env.presenter.settingsShown == 1)
+    }
+
+    // Without this the wizard's close could end setup before the model is ready, which decision
+    // 12 rules out: until setup is complete, quitting River is the only way out.
+    @Test("closing does nothing until setup is complete")
+    func closeWaitsForCompletion() throws {
+        let env = Env(modelState: .downloading, completed: [.permissions])
+        env.coordinator.presentIfNeeded()
+        let model = try #require(env.presenter.opened.first)
+        model.performPrimary()
+        #expect(model.step == .shortcut)
+        model.closeWhenComplete()
+        #expect(env.presenter.closed == 0)
+        #expect(!env.progress.isComplete)
+    }
 }

@@ -5,7 +5,7 @@ import Testing
 @Suite("Status ring")
 struct StatusRingTests {
     // planning 0004: the arc shows the real download
-    // fraction, a light turns while the model gets ready, a check when it's ready, and akane with
+    // fraction, its head carries on round at a steady pace while the model gets ready, a check when it's ready, and akane with
     // an exclamation mark when it couldn't load. Each test pins one moment of the ring's spec.
 
     @Test("the arc glides through each rise of the real fraction on a spring that never overshoots, settled in about 0.6 s")
@@ -73,36 +73,49 @@ struct StatusRingTests {
         #expect(Self.close(head(1.4, true), StatusRing.over(0.9, 0.45)))
     }
 
-    @Test("the closed arc hands over to the turning light in 0.6 s, closing as it goes")
-    func handOff() {
+    // Without this preparing could jump away from the finished download, or keep the download's
+    // pace, and read as progress when it is a wait of unknown length (maintainer, 2026-12-01).
+    @Test("preparing carries the download's head on round the full ring, from where the download left it")
+    func preparingCarriesTheHeadOn() {
+        var events = StatusRingEvents(appearing: .downloading, fraction: 1)
+        events.preparing = 2
+        let at = { StatusRing.frame(at: $0, events: events, reduceMotion: false) }
+        #expect(Self.headFraction(at(1.9)) == 1)
+        #expect(Self.headFraction(at(2)) == 1)
+        #expect(at(2.5).layers.count == 1)
+        #expect(Self.arc(at(2.5)) == nil)
+        #expect(Self.rings(at(2.5)) == [0.45])
+        #expect(Self.close(Self.head(at(4))!, StatusRing.over(0.9, 0.45)))
+    }
+
+    @Test("the head sets off from rest and laps every 2 s from 0.8 s")
+    func preparingLaps() {
+        #expect(StatusRing.preparingLaps(0) == 0)
+        #expect(Self.close(StatusRing.preparingLaps(0.8), 0.2))
+        #expect(Self.close(StatusRing.preparingLaps(2.8) - StatusRing.preparingLaps(0.8), 1))
+        #expect(Self.close(StatusRing.preparingLaps(6.8) - StatusRing.preparingLaps(4.8), 1))
+        #expect(StatusRing.preparingLaps(0.1) < StatusRing.preparingLaps(1.1) - StatusRing.preparingLaps(1.0))
+    }
+
+    @Test("a download left short of the top fills behind the head as it carries on")
+    func shortDownloadFillsBehind() {
         var events = StatusRingEvents(appearing: .downloading, fraction: 0.97)
         events.preparing = 2
         let at = { StatusRing.frame(at: $0, events: events, reduceMotion: false) }
-        #expect(at(2).layers.map(\.opacity) == [1, 0])
-        let mid = at(2.3).layers.map(\.opacity)
-        #expect(Self.close(mid[0], 0.5, 0.01) && Self.close(mid[1], 0.5, 0.01))
-        #expect(Self.arc(at(2.3))! > 0.97)
-        #expect(at(2.6).layers.count == 1)
-        #expect(Self.light(at(2.6)) == 1)
+        #expect(Self.headFraction(at(2)) == 0.97)
+        let arc = Self.arc(at(2.2))!
+        #expect(arc > 0.97 && arc < 1 && arc == Self.headFraction(at(2.2)))
+        #expect(Self.arc(at(3)) == nil)
     }
 
-    @Test("the light starts from rest at the top and turns once every 2.4 s from 0.8 s")
-    func lightTurns() {
-        let speed = 2 * Double.pi / 2.4
-        #expect(StatusRing.lightAngle(0) == 0)
-        #expect(Self.close(StatusRing.lightAngle(0.8), 0.4 * speed))
-        #expect(Self.close(StatusRing.lightAngle(3.2) - StatusRing.lightAngle(0.8), 2 * .pi))
-        #expect(StatusRing.lightAngle(0.1) < StatusRing.lightAngle(1.1) - StatusRing.lightAngle(1.0))
-    }
-
-    @Test("ready: the ring rises to 90 % over 0.45 s, the light fades over 0.35 s, the check comes in from 0.15 s over 0.4 s")
+    @Test("ready: the ring rises to 90 % over 0.45 s, the head fades over 0.35 s, the check comes in from 0.15 s over 0.4 s")
     func readyChecks() {
         var events = StatusRingEvents(appearing: .preparing, fraction: nil)
         events.ready = 3
         let at = { StatusRing.frame(at: $0, events: events, reduceMotion: false) }
         #expect(Self.close(Self.rings(at(3)).last!, 0.45))
         #expect(Self.close(Self.rings(at(3.45)).last!, 0.9))
-        #expect(Self.close(Self.light(at(3.35))!, 0))
+        #expect(Self.close(Self.headLayer(at(3.35))!, 0))
         #expect(Self.close(Self.check(at(3.15))!.progress, 0))
         #expect(Self.close(Self.check(at(3.55))!.progress, 1))
         #expect(Self.check(at(3.3))!.wipes)
@@ -123,7 +136,7 @@ struct StatusRingTests {
         #expect(Self.arc(at(2.7)) == 0.62)
     }
 
-    @Test("a load that fails after the download shows the whole ring at 62 %, the light stopped")
+    @Test("a load that fails after the download shows the whole ring at 62 %, the head stopped")
     func failedAfterDownload() {
         var events = StatusRingEvents(appearing: .preparing, fraction: nil)
         events.failed = 2
@@ -131,7 +144,8 @@ struct StatusRingTests {
         #expect(Self.close(Self.rings(done).first!, 0.62))
         #expect(done.akane == 1)
         #expect(Self.exclamation(done)!.progress == 1)
-        #expect(Self.close(Self.light(done)!, 0))
+        #expect(Self.close(Self.headLayer(done)!, 0))
+        #expect(Self.headFraction(done) == Self.headFraction(StatusRing.frame(at: 2, events: events, reduceMotion: false)))
         #expect(Self.arc(done) == nil)
     }
 
@@ -158,7 +172,7 @@ struct StatusRingTests {
     func reduceMotion() {
         let preparing = StatusRingEvents(appearing: .preparing, fraction: nil)
         let at = { StatusRing.frame(at: $0, events: preparing, reduceMotion: true) }
-        #expect(Self.light(at(1)) == nil)
+        #expect(Self.head(at(1)) == nil)
         #expect(Self.close(Self.rings(at(0)).first!, 0.45))
         #expect(Self.close(Self.rings(at(1.4)).first!, 0.62))
         var ready = preparing
@@ -187,9 +201,13 @@ struct StatusRingTests {
         marks(frame).compactMap { if case .ring(let alpha) = $0 { alpha } else { nil } }
     }
 
-    // The opacity of the layer holding preparing's light, or nil with no light.
-    private static func light(_ frame: StatusRingFrame) -> Double? {
-        frame.layers.first { $0.marks.contains { if case .light = $0 { true } else { false } } }?.opacity
+    private static func headFraction(_ frame: StatusRingFrame) -> Double? {
+        marks(frame).lazy.compactMap { if case .head(let fraction, _) = $0 { fraction } else { nil } }.first
+    }
+
+    // The opacity of the layer holding the head, or nil with no head.
+    private static func headLayer(_ frame: StatusRingFrame) -> Double? {
+        frame.layers.first { $0.marks.contains { if case .head = $0 { true } else { false } } }?.opacity
     }
 
     private static func check(_ frame: StatusRingFrame) -> StatusRingFrame.Reveal? {

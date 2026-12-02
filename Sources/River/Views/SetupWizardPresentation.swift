@@ -69,16 +69,11 @@ struct SetupPermissions: Equatable {
 }
 
 extension SetupPermissions {
-    /// Microphone's line in the wizard: the grant also keeps the microphone ready between
-    /// dictations (`Settings.keepMicrophoneReady`, on by default), and the user is told so
-    /// before granting it (planning 0040, consent). Settings explains this beside its own switch.
-    static let microphoneUsage = "Hears you while you dictate, and stays ready while River is open so your first word isn’t cut off; nothing is saved until you press the key. Settings can turn this off."
-
-    /// The permissions as the wizard opens: what is granted now is what this launch can use.
+    /// The permissions as the rows open: what is granted now is what this launch can use.
     @MainActor
     init(opening capabilities: [any Capability]) {
         permissions = capabilities.map {
-            Permission(name: $0.displayName, usage: $0 is MicrophoneCapability ? Self.microphoneUsage : $0.usageSummary,
+            Permission(name: $0.displayName, usage: $0.usageSummary,
                        status: $0.currentStatus, grantedAtOpen: $0.currentStatus == .granted,
                        needsRelaunchAfterGrant: $0.needsRelaunchAfterGrant,
                        askedOnlyIfNeeded: $0 is InputMonitoringCapability,
@@ -93,7 +88,7 @@ extension OnboardingStep {
         case .permissions: "Permissions"
         case .model: "Model"
         case .shortcut: "Dictation shortcut"
-        case .tryIt: "Try it"
+        case .tryIt: "All set"
         }
     }
 
@@ -194,6 +189,8 @@ enum SetupWizardPresentation {
             if isCurrent { return .current }
             return progress.completedSteps.contains(step) ? .done : .upcoming
         case .tryIt:
+            // Reached only with setup complete, so its check is there on arrival.
+            if progress.isComplete { return .done }
             return isCurrent ? .current : .upcoming
         }
     }
@@ -245,16 +242,19 @@ enum SetupWizardPresentation {
     }
 
     /// The footer with `step` on screen. The primary button is off until the step can complete:
-    /// Permissions needs all three granted and in use, Model a choice, and Done a model that is
-    /// ready, so onboarding never ends on a model that then fails (decision 3).
+    /// Permissions needs all three granted and in use, Model a choice, and the shortcut's Continue
+    /// a model that is ready, so onboarding never ends on a model that then fails (decision 3).
+    /// Done only closes the window, setup being complete by then.
     static func footer(step: OnboardingStep, permissions: SetupPermissions, modelState: ModelLoadState) -> Footer {
         let (primary, isEnabled): (Footer.Primary, Bool) = switch step {
         // River reopens by itself when it needs to; the button offers it only when it couldn't.
         case .permissions: permissions.needsReopen && permissions.reopenFailed ? (.reopen, true)
             : (.next, permissions.allGranted && !permissions.needsReopen)
         case .model: (.next, modelState != .notChosen)
-        case .shortcut: (.next, true)
-        case .tryIt: (.done, modelState == .ready)
+        // The last step is reached with setup complete, so the shortcut's Continue waits for the
+        // model (maintainer, 2026-12-01); the step says what it waits for.
+        case .shortcut: (.next, modelState == .ready)
+        case .tryIt: (.done, true)
         }
         return Footer(primary: primary, isPrimaryEnabled: isEnabled, showsBack: step.previous != nil)
     }
@@ -271,16 +271,21 @@ enum SetupWizardPresentation {
     }
 
     /// The note under the permissions, or nil for none. `pendingGrant` names the permission
-    /// whose Grant opened System Settings, until it is granted.
-    static func permissionsNote(_ permissions: SetupPermissions, pendingGrant: String?) -> String? {
+    /// whose Grant opened System Settings, until it is granted. Only the setup wizard says that
+    /// setup carries on.
+    static func permissionsNote(_ permissions: SetupPermissions, pendingGrant: String?,
+                                place: PermissionGrants.Place = .setup) -> String? {
+        let inSetup = place == .setup
         if permissions.needsReopen {
             let names = permissions.waitingForReopen.joined(separator: " and ")
-            return permissions.reopenFailed
-                ? "River couldn’t reopen by itself. Reopen River to use \(names); setup continues on this step."
-                : "\(names) is on. River is reopening to use it, and setup continues right here."
+            if permissions.reopenFailed {
+                return "River couldn’t reopen by itself. Reopen River to use \(names)" + (inSetup ? "; setup continues on this step." : ".")
+            }
+            return "\(names) is on. River is reopening to use it" + (inSetup ? ", and setup continues right here." : ".")
         }
         if let pendingGrant, permissions.permissions.contains(where: { $0.name == pendingGrant && $0.status != .granted }) {
-            return "System Settings is open on \(pendingGrant). Switch River on in the list, or, if River isn’t there, drag it in from the panel beside the window. This step notices by itself."
+            return "System Settings is open on \(pendingGrant). Switch River on in the list, or, if River isn’t there, drag it in from the panel beside the window. "
+                + (inSetup ? "This step notices by itself." : "River notices by itself.")
         }
         if permissions.showsAskedIfNeeded, let needed = permissions.shown.first(where: { $0.askedOnlyIfNeeded && $0.status != .granted }) {
             return "This Mac also needs \(needed.name) before River can hear your shortcut."

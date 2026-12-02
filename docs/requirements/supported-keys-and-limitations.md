@@ -59,7 +59,7 @@ The principle: **inform, don't block**, except for River's own keys. The user kn
 
 These constrain the design as a whole:
 
-- **No way to enumerate other apps' non-exclusive hotkeys.** Only an exclusive clash is reported at registration. Other conflicts with system shortcuts or other apps' global hotkeys must be discovered empirically. See [../conventions/anti-patterns.md](../conventions/anti-patterns.md).
+- **No way to enumerate other apps' non-exclusive hotkeys.** Only an exclusive clash is reported at registration. Other conflicts with system shortcuts or other apps' global hotkeys must be discovered empirically. See [../research/shortcut-registration.md](../research/shortcut-registration.md).
 - **Accessibility permission cannot be auto-granted.** macOS requires the user to manually add the app to System Settings → Privacy & Security → Accessibility. The app can only direct them there. See [../architecture/permissions.md](../architecture/permissions.md).
 - **Tap-based modes have ~50–100 ms latency** versus Hold mode, because they require waiting for a complete tap (press + release) before acting. This is acceptable for a dictation use case.
 

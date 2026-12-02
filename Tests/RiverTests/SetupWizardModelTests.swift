@@ -131,7 +131,7 @@ struct SetupWizardModelTests {
         let model = SetupWizardModel(step: .permissions, progress: OnboardingProgress(), appState: AppState(),
                                      capabilities: capabilities, actions: .init())
         var shown: [String?] = []
-        model.onPendingGrant = { shown.append($0) }
+        model.grants.onPendingGrant = { shown.append($0) }
         model.grant(1)
         #expect(model.pendingGrant == "Accessibility")
         model.apply(statuses: [.denied, .granted, .denied])

@@ -138,6 +138,19 @@ struct OnboardingProgressTests {
         #expect(!confirmed.completing(.tryIt).isComplete)
     }
 
+    // Without this setup would only finish at Done, so a user who quit on the last step, with
+    // the model ready and everything chosen, would meet the wizard again (maintainer, 2026-12-01).
+    @Test("confirming the shortcut finishes onboarding, and nothing before it does")
+    func confirmingTheShortcutFinishes() {
+        let permissions = OnboardingProgress().completing(.permissions)
+        #expect(!permissions.isComplete)
+        #expect(!permissions.completing(.model).isComplete)
+        let finished = permissions.completing(.shortcut)
+        #expect(finished.isComplete)
+        #expect(finished.stepWaitingForUser(permissionsGranted: true, modelState: .ready) == nil)
+        #expect(finished.allowsDictation(permissionsGranted: true, modelState: .ready))
+    }
+
     // Without this the wizard's keys could drift from what the rules read.
     @MainActor
     @Test("the saved values round-trip through the settings store")
