@@ -196,6 +196,10 @@ jobs:
           # is what symbolicates a crash report from this build.
           DSYM_ZIP="$RUNNER_TEMP/$APP_NAME-$VERSION.dSYM.zip"
           ditto -c -k --keepParent ".build/arm64-apple-macosx/release/$APP_NAME.dSYM" "$DSYM_ZIP"
+          # The same DMG under a fixed name, so the README's Download link,
+          # /releases/latest/download/River.dmg, downloads the newest release in one click.
+          LATEST_DMG="$RUNNER_TEMP/$APP_NAME.dmg"
+          cp "$DMG" "$LATEST_DMG"
           # A suffixed tag (e.g. v0.0.1-rc1) publishes as a pre-release — the
           # safe way to exercise the pipeline without minting a "real" release.
           # The appcast rides along on every release; SUFeedURL points at
@@ -203,7 +207,7 @@ jobs:
           # Release body = the curated CHANGELOG section (planning 0013);
           # --generate-notes is only the pre-release fallback when no section
           # exists yet.
-          args=( "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" "$APPCAST" "$DSYM_ZIP" --title "$GITHUB_REF_NAME" )
+          args=( "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" "$LATEST_DMG" "$APPCAST" "$DSYM_ZIP" --title "$GITHUB_REF_NAME" )
           if [ -n "${NOTES_FILE:-}" ]; then
             args+=( --notes-file "$NOTES_FILE" )
           else
