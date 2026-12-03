@@ -26,7 +26,7 @@ show as raw text. -->
 - You record the dictation shortcut in Settings instead of picking it from a list: a single modifier key, or a combination such as ⌃⌥Space. Either works in Hold, Tap and Double-tap.
 - Two shortcuts bring back your last transcription: Paste last (⌃⌥V) types it again at the cursor, without touching the clipboard, and Copy last (⌃⌥C) copies it to this Mac's clipboard only. Both can be changed in Settings.
 - Esc cancels a recording, as fn does. Esc reaches other apps as usual between recordings.
-- Two more speech models: NVIDIA Parakeet TDT v2, and Fermion Research's Phonon-2, which needs macOS 15.
+- A new speech model, NVIDIA Parakeet TDT v2: fast and accurate English with punctuation.
 - Settings' Model section names the folder where models are saved and the space they take, and deletes a downloaded model you no longer use.
 - Clicking the version in Settings opens About River, which credits each model and open-source package with its licence.
 - A new recording indicator, Glass: a pane of frost over 川 that your voice ripples and clears, with stronger ripples when you speak louder.
@@ -82,15 +82,13 @@ show as raw text. -->
 - **Paste last while ⌃ or ⌘ is held to dictate is not checked.** In Hold mode with a single modifier as the dictation key, Paste last types while that key is still down. With ⌥ the text arrives as written. With ⌃, or with ⌘ and a Paste last shortcut that uses ⌘, it is untested: the app in front might read the letters as commands.
 - **A paste that fails during a recording shows nothing until River is idle.** Paste last pressed mid-dictation with no text field focused types nothing and shows no status. The menu bar shows the error once the dictation is over.
 - **A download that fails part-way is not checked.** Its failed status, Try Again and the recording River keeps were not tried on a Mac with a real download that stopped part-way.
-- **A model's first preparation can take minutes.** After a download, macOS compiles the model for this Mac: about 20 seconds for Parakeet TDT v2, over a minute for Phonon-2, and minutes for the large Whisper models. A cleaning tool that empties caches makes it happen again. You can dictate meanwhile; the text types once the model is ready.
+- **A model's first preparation can take minutes.** After a download, macOS compiles the model for this Mac: about 20 seconds for Parakeet TDT v2 and minutes for the large Whisper models. A cleaning tool that empties caches makes it happen again. You can dictate meanwhile; the text types once the model is ready.
 - **Switching between two large models holds both in memory.** The new model loads beside the one in use, about 3 GB for Whisper Large v3 Turbo and Distil Large v3 together, until the switch is done. Its effect on an 8 GB Mac is not measured.
-- **The live text can stall after a long pause.** After a pause of about 20 seconds, the live text can waver for several seconds before it catches up, seen with Phonon-2. The typed text is right.
-- **A silent tap can type a word.** With Phonon-2, a press with no speech can type a short word. This is the model's behaviour.
 - **Trailing invented text.** After real speech, the model can append a plausible sentence that you never said — most often when a dictation ends with silence or breath. Silence trimming and no-speech gating reduce it; they do not eliminate it. Check what lands before sending it.
 - **The shortcut recorder says little to VoiceOver.** VoiceOver announces a refused shortcut, but not that recording started, that a shortcut was saved, or that recording was cancelled.
 - **Contrast of the recording indicator.** Increase Contrast does not change the indicator, whose strokes are faint while River waits to hear you, and in Light mode its frosted strokes measure 2.65:1 against the panel, below 3:1.
 - **Microphone access turned off can't be granted again from River.** If you click Don't Allow in setup, or turn River's Microphone switch off in System Settings, Grant does nothing. Turn River on under System Settings → Privacy & Security → Microphone, then quit and reopen River. Until you reopen it, a dictation can show the recording indicator and type nothing.
-- **Apple Silicon and macOS 14+ only.** There is no Intel build. Phonon-2 needs macOS 15.
+- **Apple Silicon and macOS 14+ only.** There is no Intel build.
 - **English only.** River transcribes English.
 
 ## [0.2.1] - 2026-10-08

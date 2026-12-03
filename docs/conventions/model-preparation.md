@@ -15,7 +15,7 @@ cp -R $(APP_BUNDLE) $(INSTALL_DIR)/$(APP_NAME).app
 
 It **never touches** `~/Library/Application Support/River`. Downloaded models always persist across installs — the sandbox is intentionally off, so the cache lives outside the app container (see [../architecture/distribution.md](../architecture/distribution.md)).
 
-So a long "Getting the model ready…" is **not** a re-download. It is Core ML compiling the model for the Apple Neural Engine, which happens only when its compiled copy is missing (see "Once per compiled copy" below). On a 1.5 GB model, or Phonon-2, this legitimately takes long enough to look like a hang.
+So a long "Getting the model ready…" is **not** a re-download. It is Core ML compiling the model for the Apple Neural Engine, which happens only when its compiled copy is missing (see "Once per compiled copy" below). On a 1.5 GB model this legitimately takes long enough to look like a hang.
 
 ### Before concluding it is stuck
 
@@ -71,7 +71,7 @@ Wording like "Preparing model…" or "Optimizing for this Mac…" sets the corre
 
 ### Once per compiled copy, not once per install
 
-Core ML keeps each model's compiled copy in `~/Library/Caches/com.river.app` (`com.apple.e5rt.e5bundlecache`), and a new build of River reuses it: on 2026-11-22, `main`'s build found the copies a branch build had compiled and loaded Phonon-2 in 2.2 s ([../planning/0037_fluidaudio-engine.md](../planning/0037_fluidaudio-engine.md)). Only new model files (a download) or an emptied cache cost the compile again, and cache cleaners empty it. **Why:** this replaces a guess that the cache was keyed on the app binary, so that every install and every update would pay the compile; the measurement answered the open question that guess left here.
+Core ML keeps each model's compiled copy in `~/Library/Caches/com.river.app` (`com.apple.e5rt.e5bundlecache`), and a new build of River reuses it: on 2026-11-22, `main`'s build found the copies a branch build had compiled and loaded Phonon-2, a model River offered until 2026-12-02, in 2.2 s ([../planning/0037_fluidaudio-engine.md](../planning/0037_fluidaudio-engine.md)). Only new model files (a download) or an emptied cache cost the compile again, and cache cleaners empty it. **Why:** this replaces a guess that the cache was keyed on the app binary, so that every install and every update would pay the compile; the measurement answered the open question that guess left here.
 
 ### Recorded but not taken: forcing GPU over the Neural Engine
 

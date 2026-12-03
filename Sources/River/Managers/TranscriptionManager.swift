@@ -189,8 +189,9 @@ final class TranscriptionManager {
 
     // internal for testability — the model a saved choice loads: the choice itself when the
     // catalogue lists it and this macOS runs it, else the default. A name from an older
-    // catalogue, or Phonon-2 on macOS 14, has no engine to load it here. Once the default is
-    // ready the session saves it as the selected model.
+    // catalogue, such as Phonon-2 (removed 2026-12-02), or a model that needs a newer macOS has
+    // no engine to load it here. Once the default is ready the session saves it as the
+    // selected model.
     static func runnableModel(_ name: String, macOSMajor: Int) -> String {
         guard let option = ModelCatalogue.option(named: name), option.minimumMacOS <= macOSMajor
         else { return Constants.defaultModel }

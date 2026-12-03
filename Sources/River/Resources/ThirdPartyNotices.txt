@@ -17,22 +17,6 @@ the first time you choose it.
   https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2
   Changes: converted to Core ML by FluidInference, CC BY 4.0.
   https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml
-- Phonon-2, Copyright 2026 Fermion Research, CC BY 4.0.
-  https://huggingface.co/FermionResearch/Phonon-2
-  Derived from NVIDIA Parakeet TDT 0.6B v3, (c) NVIDIA Corporation, CC BY 4.0.
-  https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
-  Changes by Fermion Research, from its NOTICE: the encoder's linear weights were
-  re-trained and quantised to a five-value alphabet; the remaining parameters were
-  quantised to 6-bit integer tables. The FastConformer encoder architecture, the TDT
-  decoder, the tokenizer and the feature-extractor configuration derive from NVIDIA's
-  model and remain under CC BY 4.0.
-  Training data, from Fermion Research's NOTICE: CHiME-6, under the Creative Commons
-  Attribution-ShareAlike 4.0 International licence
-  (https://chimechallenge.github.io/chime6/, https://creativecommons.org/licenses/by-sa/4.0/),
-  and SPGISpeech, under Kensho's public terms
-  (https://datasets.kensho.com/datasets/spgispeech).
-  Further changes: converted to Core ML by FluidInference, CC BY 4.0.
-  https://huggingface.co/FluidInference/phonon-2-coreml
 
 CC BY 4.0 is the Creative Commons Attribution 4.0 International licence:
 https://creativecommons.org/licenses/by/4.0/. Its licensors offer the models as-is and

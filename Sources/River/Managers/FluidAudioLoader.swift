@@ -4,7 +4,7 @@ import os
 
 private let logger = Logger(subsystem: Constants.loggingSubsystem, category: "transcribe")
 
-/// The Parakeet and Phonon models' loader: the only file that imports FluidAudio (planning
+/// The Parakeet model's loader: the only file that imports FluidAudio (planning
 /// 0037). A model's name is its FluidAudio repo, kept in River's one models folder (planning
 /// 0038) under `models/FluidInference`, so the Model section's folder total, Show in Finder
 /// and Delete cover it like a Whisper model.
@@ -15,11 +15,10 @@ struct FluidAudioLoader: ModelLoader {
     // every FluidAudio model in the catalogue is here.
     static let models: [String: (version: AsrModelVersion, repo: Repo)] = [
         "parakeet-tdt-0.6b-v2-coreml": (.v2, .parakeetV2),
-        "phonon-2-coreml": (.phonon2, .phonon2),
     ]
 
     /// Where FluidAudio writes the model: its repo's `folderName`, which drops the repo name's
-    /// "-coreml" (`phonon-2`), under the folder River hands it.
+    /// "-coreml", under the folder River hands it.
     func folder(of model: String, downloadBase: URL) -> URL {
         let folderName = Self.models[model]?.repo.folderName ?? model
         return downloadBase.appendingPathComponent("models/FluidInference/\(folderName)", isDirectory: true)
@@ -59,7 +58,7 @@ struct FluidAudioLoader: ModelLoader {
             })
             if reports.markPreparing() { phase(.loading) }
         }
-        // One encoder window, where FluidAudio's own load adds Phonon-2's two shorter ones
+        // One encoder window, where FluidAudio's own load can add shorter ones for some models
         // (planning 0037): with no compiled copy, each window costs a Neural Engine compile of
         // about a minute and then holds some 350 MB, to save a dictation 16 ms at most.
         // `loadLocal` blocks while Core ML compiles, so it runs off the main actor.
@@ -92,7 +91,7 @@ enum FluidAudioLoaderError: Error, LocalizedError {
     var errorDescription: String? { "River doesn’t know this FluidAudio model." }
 }
 
-/// A loaded Parakeet or Phonon model. They take no custom-dictionary terms: the prompt is
+/// A loaded Parakeet model. They take no custom-dictionary terms: the prompt is
 /// Whisper's (planning 0037). The encoder reads 15 s at a time, and FluidAudio splits a longer
 /// clip into overlapping windows itself (planning 0039).
 @MainActor

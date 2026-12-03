@@ -41,6 +41,7 @@
   - No model is marked "Recommended" in `v0.3.0`, and the build adds no setting for it (maintainer, 2026-11-09, round 14).
   - Rows don't list languages, because River writes English only in `v0.3.0`; languages are deferred.
   - New models in `v0.3.0` must be English-only, unless a multilingual model is clearly better at English. The two new rows are NVIDIA Parakeet TDT v2 and Fermion Research's Phonon-2 (English-only; it needs macOS 15, and on macOS 14 its row says so).
+  - Phonon-2 was removed on 2026-12-02 (maintainer; [0037](0037_fluidaudio-engine.md), Status), so Parakeet TDT v2 is the one new row.
   - Left out: Parakeet TDT v3 and Phonon-2.5, which differ mainly in their languages, and Phonon-2.5 English, which has no Core ML build yet.
   - Both new models run through a second engine, FluidAudio, which PR 7a adds ([0037](0037_fluidaudio-engine.md)). PR 7 shows the Whisper models and builds the catalogue with the fields the new rows need. The model list is approved (maintainer, 2026-11-10), after a spike ran both models through FluidAudio 0.18.3 on macOS 15: Parakeet TDT v2 inside the signed app, Phonon-2 in a test program.
 - **The update toggle** binds to Sparkle's own property, so River declares no key string for it (rule 4). Without it, the answer to Sparkle's first-launch prompt could never be changed. Dev builds hide it, as they hide "Check for Updates…".

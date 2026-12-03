@@ -6,7 +6,7 @@ struct ModelCatalogueTests {
     static let base = model("openai_whisper-base.en", "Whisper Base", "OpenAI", "Whisper", 147)
     static let small = model("openai_whisper-small.en", "Whisper Small", "OpenAI", "Whisper", 487)
     static let distil = model("distil", "Distil Large v3", "Hugging Face", "Distil-Whisper", 1515)
-    static let sequoiaOnly = model("phonon", "Phonon-2", "Fermion Research", "Phonon", 378, minimumMacOS: 15)
+    static let sequoiaOnly = model("sequoia-model", "Sequoia Model", "Example", "Example", 378, minimumMacOS: 15)
     static let all = [small, distil, base, sequoiaOnly]
 
     // The search reaches every word a row shows, so a user who remembers "names" from a
@@ -24,7 +24,7 @@ struct ModelCatalogueTests {
     @Test("groups follow catalogue order, smallest first, and drop empty providers")
     func groupsByProvider() {
         let groups = ModelCatalogue.groups(Self.all, query: "", provider: nil)
-        #expect(groups.map(\.provider) == ["OpenAI", "Hugging Face", "Fermion Research"])
+        #expect(groups.map(\.provider) == ["OpenAI", "Hugging Face", "Example"])
         #expect(groups[0].models == [Self.base, Self.small])
         #expect(groups[0].families == "Whisper")
         #expect(ModelCatalogue.groups(Self.all, query: "distil", provider: nil).map(\.provider) == ["Hugging Face"])

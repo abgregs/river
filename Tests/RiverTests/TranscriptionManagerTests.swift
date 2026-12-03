@@ -475,7 +475,7 @@ struct ShortClipTests {
 
 @Suite("FluidAudioModel spoken text")
 struct FluidAudioSpokenTextTests {
-    // Parakeet and Phonon write nothing for audio with no words: that is nothing said.
+    // Parakeet writes nothing for audio with no words: that is nothing said.
     @Test("empty or blank output is nothing said")
     func blankIsNothingSaid() {
         #expect(FluidAudioModel.spokenText("") == nil)
@@ -808,7 +808,6 @@ struct TranscriptionManagerEngineTests {
     // planning 0037: the switching logic is written once, and each model loads through its own
     // engine's loader, picked from its catalogue entry.
     private static let parakeet = "parakeet-tdt-0.6b-v2-coreml"
-    private static let phonon = "phonon-2-coreml"
     // Every FluidAudio model the catalogue lists, so one added to the catalogue alone fails
     // the tests below rather than shipping a row that never downloads or loads.
     private static let fluidAudioModels = Constants.curatedModels.filter { $0.engine == .fluidAudio }.map(\.name)
@@ -832,13 +831,13 @@ struct TranscriptionManagerEngineTests {
     }
 
     // A saved name River can't load would leave the user with no model at all: one from an
-    // older catalogue has no engine, and Phonon-2 needs macOS 15.
+    // older catalogue has no engine, such as Phonon-2, which development builds offered until
+    // 2026-12-02.
     @MainActor
     @Test("a saved model this Mac can't run falls back to the default")
     func unrunnableSavedModelFallsBack() {
         #expect(TranscriptionManager.runnableModel("openai_whisper-tiny.en", macOSMajor: 15) == Constants.defaultModel)
-        #expect(TranscriptionManager.runnableModel(Self.phonon, macOSMajor: 14) == Constants.defaultModel)
-        #expect(TranscriptionManager.runnableModel(Self.phonon, macOSMajor: 15) == Self.phonon)
+        #expect(TranscriptionManager.runnableModel("phonon-2-coreml", macOSMajor: 15) == Constants.defaultModel)
         #expect(TranscriptionManager.runnableModel(Self.parakeet, macOSMajor: 14) == Self.parakeet)
         let mgr = TranscriptionManager.withFake(FakeModelLoader(), modelName: "openai_whisper-tiny.en")
         #expect(mgr.currentModelName == Constants.defaultModel)
@@ -903,8 +902,6 @@ struct TranscriptionManagerEngineTests {
     private static let fluidAudioFiles = [
         parakeet: ["Preprocessor", "Encoder", "Decoder", "JointDecision"].map { "\($0).mlmodelc/coremldata.bin" }
             + ["parakeet_vocab.json", "config.json"],
-        phonon: ["Preprocessor", "Encoder", "Decoder", "JointDecisionv3"].map { "\($0).mlmodelc/coremldata.bin" }
-            + ["parakeet_vocab.json", "parakeet_v3_vocab.json", "config.json"],
     ]
 
     @MainActor
@@ -914,8 +911,8 @@ struct TranscriptionManagerEngineTests {
         return folder
     }
 
-    // PR 7a smoke test (2026-11-19): FluidAudio names its folder `phonon-2`, not after the
-    // repo's `-coreml` name, so a guessed folder left Show in Finder and Delete pointing at
+    // PR 7a smoke test (2026-11-19): FluidAudio names a model's folder without the repo's
+    // `-coreml` suffix, so a guessed folder left Show in Finder and Delete pointing at
     // nothing. FluidAudio's own check reading the files where River says they are ties the two.
     @MainActor
     @Test("FluidAudio finds a model in the folder River shows and deletes", arguments: fluidAudioModels)
