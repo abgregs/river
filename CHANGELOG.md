@@ -11,12 +11,17 @@ workflow extracts a section as everything between its header and the next one, a
 Sparkle renders those notes literally in a <pre>, where stray link definitions would
 show as raw text. -->
 
-[Unreleased]: https://github.com/abgregs/river/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/abgregs/river/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/abgregs/river/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/abgregs/river/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/abgregs/river/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/abgregs/river/releases/tag/v0.1.0
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-03
+
+A setup window and a new Settings window, a dictation shortcut you record, Paste last and Copy last, live text, the 川 mark with a new recording indicator, and a second speech engine with NVIDIA Parakeet TDT v2.
 
 ### Added
 
