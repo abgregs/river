@@ -78,4 +78,4 @@ Models are downloaded at runtime from [argmaxinc/whisperkit-coreml](https://hugg
 
 ## License
 
-[MIT](LICENSE) — every dependency is MIT or Apache-2.0.
+[MIT](LICENSE). River's dependencies use MIT, Apache-2.0 and BSD 2-Clause licences, and the speech models use MIT or CC BY 4.0; [ThirdPartyNotices.txt](Sources/River/Resources/ThirdPartyNotices.txt), also shown in About River, lists each one.
