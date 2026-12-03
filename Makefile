@@ -145,9 +145,12 @@ verify: sign
 	@test -z "$$(find $(APP_BUNDLE) -iname '*luxtts*')" || \
 		(echo "FAIL: FluidAudio's text-to-speech data is in the bundle; River must not ship it"; exit 1)
 	@echo "OK: no text-to-speech data"
-	@test "$$(nm -U $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME) | wc -l)" -le 1 || \
-		(echo "FAIL: the app binary still carries its symbol table; the first symbols left:"; \
-		 nm -U $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME) | head -20; exit 1)
+	@# A stripped binary keeps __mh_execute_header, and on Xcode 26 also the compiler
+	@# runtime's ___isPlatformVersionAtLeast, which backs #available; any other symbol
+	@# means the strip failed (v0.3.0-rc1, 2026-12-03).
+	@test "$$(nm -U $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME) | grep -v -e ' __mh_execute_header$$' -e ' ___isPlatformVersionAtLeast$$' | wc -l)" -eq 0 || \
+		(echo "FAIL: the app binary still carries its symbol table; the symbols left:"; \
+		 nm -U $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME) | sed -n '1,20p'; exit 1)
 	@echo "OK: app binary stripped"
 	@for bin in $(SPARKLE_BINARIES); do \
 		test "$$(lipo -archs $$bin)" = arm64 || \
