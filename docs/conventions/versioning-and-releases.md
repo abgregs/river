@@ -57,6 +57,11 @@ Before tagging:
 1. The CHANGELOG names the version. Rename `## [Unreleased]` to `## [X.Y.Z] - <date>`, add a one-line summary under it, and update the comparison links at the top; the workflow fails a full release without the section. Check it reads whole: `scripts/extract-changelog X.Y.Z`.
 2. `TAP_BUMP_TOKEN` has not expired: its "Expires on" date at github.com/settings/personal-access-tokens. An expired token publishes the release and leaves the cask on the old version ([release-troubleshooting.md](../architecture/release-troubleshooting.md)).
 3. A release candidate builds and updates the last release. Tag `vX.Y.Z-rc1` and wait for its pre-release, then update an installed copy of the last release to it ([release-troubleshooting.md](../architecture/release-troubleshooting.md), "Rehearse a Sparkle update").
+4. A release build stays installed until after publishing: the candidate from step 3, or the last release's DMG from its release page. Day-to-day `make install` builds never update themselves, because Sparkle runs only in release builds ([../architecture/distribution.md](../architecture/distribution.md)), so the self-update check below needs one. Turn on its automatic updates:
+   ```bash
+   defaults write com.river.app SUEnableAutomaticChecks -bool true
+   defaults write com.river.app SUAutomaticallyUpdate -bool true
+   ```
 
 After publishing (tag `vX.Y.Z` from `main`):
 
@@ -90,6 +95,8 @@ After publishing (tag `vX.Y.Z` from `main`):
    trash ~/Library/Application\ Support/River ~/Library/Caches/com.river.app
    ```
    Then download from the README's button, install, and run setup end to end: permissions, a model, the shortcut, the trial dictation.
+
+Then return to `make install` builds. Their signature differs from the release's, so macOS asks for Microphone and Accessibility again; remove a stale River row under Accessibility first.
 
 ## Related
 
