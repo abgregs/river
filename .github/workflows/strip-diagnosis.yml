@@ -1,0 +1,58 @@
+name: Strip diagnosis (temporary)
+
+# Temporary, for the v0.3.0-rc1 release failure: `make verify` found symbols left in the
+# stripped app binary on CI's newest Xcode, where a local build strips clean. This job
+# builds the release binary the release workflow's way, without signing, and prints what
+# survives `strip`, with and without the candidate fixes. Delete before merging.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: macos-15
+    steps:
+      - name: Check out the PR/branch commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Select the latest stable Xcode
+        run: |
+          set -euo pipefail
+          latest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          echo "Selecting $latest"
+          sudo xcode-select -s "$latest/Contents/Developer"
+          swift --version
+          xcrun strip -V 2>&1 || true
+
+      - name: Build and bundle as the release does
+        run: make bundle SWIFT_FLAGS="-Xswiftc -DRIVER_RELEASE"
+
+      - name: What survives strip
+        run: |
+          set -uo pipefail
+          BIN=.build/River.app/Contents/MacOS/River
+          RAW=.build/arm64-apple-macosx/release/River
+          echo "== nm -U after the Makefile's strip: $(nm -U "$BIN" | wc -l) symbols"
+          nm -U "$BIN" | head -60
+          echo "== the same symbols, demangled"
+          nm -U "$BIN" | head -30 | xcrun swift-demangle
+          echo "== exported symbols in the unstripped binary: $(nm -gU "$RAW" | wc -l)"
+          nm -gU "$RAW" | head -30
+          echo "== dyld exports of the stripped binary: $(xcrun dyld_info -exports "$BIN" | wc -l) lines"
+          xcrun dyld_info -exports "$BIN" | head -30
+          echo "== candidate: strip -x on a copy"
+          cp "$RAW" /tmp/River-x && strip -x /tmp/River-x && echo "symbols: $(nm -U /tmp/River-x | wc -l)"
+          echo "== candidate: strip -u -r on a copy"
+          cp "$RAW" /tmp/River-ur && strip -u -r /tmp/River-ur && echo "symbols: $(nm -U /tmp/River-ur | wc -l)"
+
+      - name: Candidate fix, link with no exported symbols
+        run: |
+          set -uo pipefail
+          swift build -c release --arch arm64 -Xswiftc -DRIVER_RELEASE -Xlinker -no_exported_symbols
+          cp .build/arm64-apple-macosx/release/River /tmp/River-noexport
+          strip /tmp/River-noexport
+          echo "symbols after strip: $(nm -U /tmp/River-noexport | wc -l)"
+          nm -U /tmp/River-noexport | head -20
