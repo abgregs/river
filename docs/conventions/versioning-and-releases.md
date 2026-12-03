@@ -48,6 +48,49 @@ An `.app` carries two version fields, serving different masters:
 
 See [distribution.md](../architecture/distribution.md) for the full update story.
 
+## Release checklist
+
+The checks a release passes, each with the command or page that answers it, in the order they come (first run end to end on `v0.3.0`, 2026-12-03). `X.Y.Z` is the version. Run each command on its own line: a chained line pasted into a terminal can merge two commands.
+
+Before tagging:
+
+1. The CHANGELOG names the version. Rename `## [Unreleased]` to `## [X.Y.Z] - <date>`, add a one-line summary under it, and update the comparison links at the top; the workflow fails a full release without the section. Check it reads whole: `scripts/extract-changelog X.Y.Z`.
+2. `TAP_BUMP_TOKEN` has not expired: its "Expires on" date at github.com/settings/personal-access-tokens. An expired token publishes the release and leaves the cask on the old version ([release-troubleshooting.md](../architecture/release-troubleshooting.md)).
+3. A release candidate builds and updates the last release. Tag `vX.Y.Z-rc1` and wait for its pre-release, then update an installed copy of the last release to it ([release-troubleshooting.md](../architecture/release-troubleshooting.md), "Rehearse a Sparkle update").
+
+After publishing (tag `vX.Y.Z` from `main`):
+
+1. The release is Latest, with its notes from the CHANGELOG and five files (`River-X.Y.Z.dmg`, `River.dmg`, `River-X.Y.Z.dmg.sha256`, `appcast.xml`, `River-X.Y.Z.dSYM.zip`):
+   ```bash
+   gh release list --limit 1
+   gh release view vX.Y.Z --json assets,body -q '(.assets[].name), (.body | split("\n") | map(select(length > 0)) | .[0])'
+   ```
+2. The README's Download link answers 200:
+   ```bash
+   curl -sL -o /dev/null -w '%{http_code}\n' https://github.com/abgregs/river/releases/latest/download/River.dmg
+   ```
+3. The public update feed lists the version with a build number above the last release's. The feed is the `appcast.xml` attached to each release, and the `latest` address serves the newest full release's; `sparkle:shortVersionString` is the version people see, and `sparkle:version` is the build number Sparkle compares, the release run's number (`v0.2.1` 14, `v0.3.0` 17). For the last release's, put its tag in place of `latest/download`, as in `releases/download/v0.2.1/appcast.xml`:
+   ```bash
+   curl -sL https://github.com/abgregs/river/releases/latest/download/appcast.xml | grep -E 'sparkle:(version|shortVersionString)'
+   ```
+4. The Homebrew cask carries the version and the published checksum; the two hashes match:
+   ```bash
+   gh api repos/abgregs/homebrew-river/contents/Casks/river.rb -q .content | base64 -d | grep -E '^ *(version|sha256)'
+   curl -sL https://github.com/abgregs/river/releases/download/vX.Y.Z/River-X.Y.Z.dmg.sha256
+   ```
+5. An installed copy updates itself through the public feed. Check that no test feed is left (`defaults read com.river.app SUFeedURL` should say the key does not exist), quit River, clear the last check, then reopen River, wait a few minutes, and quit and reopen it:
+   ```bash
+   defaults delete com.river.app SULastCheckTime
+   defaults read /Applications/River.app/Contents/Info.plist CFBundleShortVersionString
+   ```
+6. A fresh install works. Quit River and move it to the Trash, remove its preferences and permissions, and, for a first download, its models and their compiled copies:
+   ```bash
+   defaults delete com.river.app
+   tccutil reset All com.river.app
+   trash ~/Library/Application\ Support/River ~/Library/Caches/com.river.app
+   ```
+   Then download from the README's button, install, and run setup end to end: permissions, a model, the shortcut, the trial dictation.
+
 ## Related
 
 - [../architecture/release-pipeline.md](../architecture/release-pipeline.md) — the pipeline that runs on a tag; secrets and setup
