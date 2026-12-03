@@ -1,137 +1,24 @@
 River third-party notices
 
 River uses the speech models and the open-source software below, each under its licence.
-The models are downloaded the first time you choose one; the software is built into River.
 
 MODELS
 
-- OpenAI Whisper (Whisper Base, Whisper Small, Whisper Large v3 Turbo), MIT licence.
-  https://github.com/openai/whisper
-- Distil-Whisper (Distil Large v3), MIT licence.
-  https://github.com/huggingface/distil-whisper
-- Core ML conversions of the models above by Argmax, MIT licence.
+River builds no model in. Each model below is downloaded from Hugging Face, unchanged,
+the first time you choose it.
+
+- OpenAI Whisper (Whisper Base, Whisper Small, Whisper Large v3 Turbo), (c) 2022 OpenAI,
+  MIT licence. https://github.com/openai/whisper
+- Distil-Whisper (Distil Large v3), (c) 2023 The OpenAI Authors and The HuggingFace Inc.
+  team, MIT licence. https://github.com/huggingface/distil-whisper
+- The Core ML conversions of the models above, (c) 2024 argmax, inc., MIT licence.
   https://huggingface.co/argmaxinc/whisperkit-coreml
-- NVIDIA Parakeet (Parakeet TDT v2), CC BY 4.0 licence.
+- NVIDIA Parakeet TDT v2, (c) NVIDIA Corporation, CC BY 4.0.
   https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2
-- Fermion Research Phonon (Phonon-2), based on NVIDIA Parakeet TDT 0.6B v3,
-  CC BY 4.0 licence. https://huggingface.co/FermionResearch/Phonon-2
-- Core ML conversions of Parakeet TDT v2 and Phonon-2 by FluidInference, CC BY 4.0 licence.
+  Changes: converted to Core ML by FluidInference, CC BY 4.0.
   https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml
-  and https://huggingface.co/FluidInference/phonon-2-coreml
-
-SOFTWARE
-
-- WhisperKit, argmax, inc., MIT licence. https://github.com/argmaxinc/WhisperKit
-- swift-transformers, Hugging Face, Apache-2.0. https://github.com/huggingface/swift-transformers
-- swift-jinja, Hugging Face, Apache-2.0. https://github.com/huggingface/swift-jinja
-- Swift Collections, Apple Inc., Apache-2.0. https://github.com/apple/swift-collections
-- Swift Crypto, Apple Inc., Apache-2.0. https://github.com/apple/swift-crypto
-- yyjson, YaoYuan, MIT licence. https://github.com/ibireme/yyjson
-- Sparkle, the Sparkle Project, MIT licence and the licences of the code it includes.
-  https://github.com/sparkle-project/Sparkle
-- FluidAudio, FluidInference, Apache-2.0. https://github.com/FluidInference/FluidAudio
-- text-processing-rs, FluidInference, Apache-2.0, with NVIDIA NeMo Text Processing
-  (Apache-2.0) and the 23 Rust crates it links, each listed with its licence in the
-  "text-processing-rs: NOTICE" section below. https://github.com/FluidInference/text-processing-rs
-- fastcluster, Daniel Müllner and Google Inc., BSD 2-Clause licence.
-  https://danifold.net
-- Code that FluidAudio ports into its Japanese text frontend: misaki, hexgrad, Apache-2.0
-  (https://github.com/hexgrad/misaki); cutlet, Paul O'Leary McCann, MIT licence
-  (https://github.com/polm/cutlet); Convert-Numbers-to-Japanese, David Wilson, MIT licence
-  (https://github.com/Greatdane/Convert-Numbers-to-Japanese).
-
-===============================================================================
-OpenAI Whisper
-===============================================================================
-
-MIT License
-
-Copyright (c) 2022 OpenAI
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-===============================================================================
-Distil-Whisper
-===============================================================================
-
-MIT License
-
-Copyright 2023 The OpenAI Authors and The HuggingFace Inc. team. All rights reserved.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-===============================================================================
-WhisperKit, and the Core ML models by Argmax
-===============================================================================
-
-MIT License
-
-Copyright (c) 2024 argmax, inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-===============================================================================
-NVIDIA Parakeet and Fermion Research Phonon, and their Core ML conversions
-===============================================================================
-
-Each model below is licensed under the Creative Commons Attribution 4.0 International
-licence (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
-
-Parakeet TDT v2
-  (c) NVIDIA Corporation. https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2
-  Changes: converted to Core ML by FluidInference,
-  https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml
-
-Phonon-2
-  Copyright 2026 Fermion Research. https://huggingface.co/FermionResearch/Phonon-2
+- Phonon-2, Copyright 2026 Fermion Research, CC BY 4.0.
+  https://huggingface.co/FermionResearch/Phonon-2
   Derived from NVIDIA Parakeet TDT 0.6B v3, (c) NVIDIA Corporation, CC BY 4.0.
   https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
   Changes by Fermion Research, from its NOTICE: the encoder's linear weights were
@@ -144,21 +31,82 @@ Phonon-2
   (https://chimechallenge.github.io/chime6/, https://creativecommons.org/licenses/by-sa/4.0/),
   and SPGISpeech, under Kensho's public terms
   (https://datasets.kensho.com/datasets/spgispeech).
-  Further changes: converted to Core ML by FluidInference,
+  Further changes: converted to Core ML by FluidInference, CC BY 4.0.
   https://huggingface.co/FluidInference/phonon-2-coreml
 
-River downloads these Core ML models unchanged the first time you choose one.
+CC BY 4.0 is the Creative Commons Attribution 4.0 International licence:
+https://creativecommons.org/licenses/by/4.0/. Its licensors offer the models as-is and
+as-available, and make no representations or warranties of any kind concerning them,
+as set out in section 5 of the licence.
 
-The licensors offer the models as-is and as-available, and make no representations or
-warranties of any kind concerning them, as set out in section 5 of the licence.
+SOFTWARE BUILT INTO RIVER
+
+MIT licence (copyright lines and licence text in "MIT License" below):
+- WhisperKit, argmax, inc. https://github.com/argmaxinc/WhisperKit
+- yyjson, YaoYuan. https://github.com/ibireme/yyjson
+- Sparkle, the Sparkle Project, with the code it includes under its own licences
+  (all in "Sparkle" below). https://github.com/sparkle-project/Sparkle
+- cutlet, Paul O'Leary McCann (https://github.com/polm/cutlet), and
+  Convert-Numbers-to-Japanese, David Wilson
+  (https://github.com/Greatdane/Convert-Numbers-to-Japanese), ported into FluidAudio's
+  Japanese text frontend, which River builds in and does not use.
+- The Rust crates that text-processing-rs v0.3.1 links, as FluidAudio 0.18.3 ships it,
+  each used under MIT: anyhow 1.0.103, bitflags 2.13.0, crc32fast 1.5.0, flate2 1.1.9,
+  generic-array 1.4.3, getrandom 0.3.4, itertools 0.14.0, lazy_static 1.5.0,
+  libc 0.2.186, memchr 2.8.3, miniz_oxide 0.8.9, nom 7.1.3, num-traits 0.2.19,
+  ordered-float 5.3.0, rand 0.9.4, rand_chacha 0.9.0, rand_core 0.9.5, rustfst 1.3.1,
+  serde 1.0.228, serde_core 1.0.228, simd-adler32 0.3.9, typenum 1.20.1, and the Rust
+  standard library. generic-array, nom, ordered-float and simd-adler32 are MIT only;
+  memchr also offers the Unlicense, miniz_oxide also Zlib and Apache-2.0, and the rest
+  also Apache-2.0. None of them ships a NOTICE file.
+
+Apache License 2.0 (licence text in "Apache License 2.0" below, NOTICE files in
+"NOTICE files" below):
+- swift-transformers and swift-jinja, Hugging Face.
+  https://github.com/huggingface/swift-transformers, https://github.com/huggingface/swift-jinja
+- Swift Collections and Swift Crypto, Apple Inc.
+  https://github.com/apple/swift-collections, https://github.com/apple/swift-crypto
+- FluidAudio, FluidInference. https://github.com/FluidInference/FluidAudio
+- text-processing-rs, FluidInference, a Rust port of NVIDIA NeMo Text Processing,
+  (c) NVIDIA CORPORATION & AFFILIATES. https://github.com/FluidInference/text-processing-rs,
+  https://github.com/NVIDIA/NeMo-text-processing
+- superslice 1.0.0, Alkis Evlogimenos, linked by text-processing-rs.
+- misaki, hexgrad, ported into FluidAudio's Japanese text frontend.
+  https://github.com/hexgrad/misaki
+
+BSD 2-Clause licence (in "fastcluster" below):
+- fastcluster, Daniel Müllner and Google Inc. https://danifold.net
 
 ===============================================================================
-yyjson
-===============================================================================
-
 MIT License
+===============================================================================
 
-Copyright (c) 2020 YaoYuan <ibireme@gmail.com>
+Copyright (c) 2024 argmax, inc. (WhisperKit)
+Copyright (c) 2020 YaoYuan <ibireme@gmail.com> (yyjson)
+Copyright (c) 2020 Paul O'Leary McCann (cutlet)
+Copyright (c) 2018 David Wilson, https://github.com/Greatdane (Convert-Numbers-to-Japanese)
+Copyright (c) 2014-2026 Alex Crichton (flate2)
+Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors (crc32fast)
+Copyright (c) 2015 Andrew Gallant (memchr)
+Copyright 2013-2014 RAD Game Tools and Valve Software;
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC;
+Copyright (c) 2017 Frommi (miniz_oxide)
+Copyright (c) 2014-2019 Geoffroy Couprie (nom)
+Copyright (c) 2015 Bartłomiej Kamiński (generic-array)
+Copyright (c) 2015 Jonathan Reem (ordered-float)
+Copyright (c) 2021 Marvin Countryman (simd-adler32)
+Copyright (c) 2014 Paho Lurie-Gregg (typenum)
+Copyright (c) 2015 bluss (itertools)
+Copyright (c) 2010 The Rust Project Developers (lazy_static)
+Copyright (c) 2014 The Rust Project Developers (bitflags, num-traits)
+Copyright (c) The Rust Project Developers (libc, the Rust standard library)
+Copyright 2018 Developers of the Rand project;
+Copyright (c) 2014 The Rust Project Developers (rand, rand_chacha, rand_core)
+Copyright (c) 2018-2025 The rust-random Project Developers;
+Copyright (c) 2014 The Rust Project Developers (getrandom)
+Copyright (c) David Tolnay (anyhow)
+Copyright (c) Erick Tryzelaar and David Tolnay (serde, serde_core)
+Copyright (c) Alexandre Caulier and the rustfst contributors (rustfst)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -318,7 +266,23 @@ IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-Swift Crypto: NOTICE
+fastcluster
+===============================================================================
+
+Copyright:
+  * Until package version 1.1.23: © 2011 Daniel Müllner <https://danifold.net>
+  * All changes from version 1.1.24 on: © Google Inc. <https://www.google.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+  * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+===============================================================================
+NOTICE files
 ===============================================================================
 
 The SwiftCrypto Project
@@ -364,81 +328,7 @@ This product contains a derivation of various files from SwiftNIO.
   * HOMEPAGE:
     * https://github.com/apple/swift-nio
 
-===============================================================================
-FluidAudio's Japanese text frontend: cutlet and Convert-Numbers-to-Japanese
-===============================================================================
-
-FluidAudio's Japanese text frontend is a Swift port of misaki's cutlet.py (misaki is
-Apache-2.0; cutlet.py is adapted from polm/cutlet, MIT) and of misaki's num2kana.py (copied
-from Greatdane/Convert-Numbers-to-Japanese, MIT). River builds it in with FluidAudio and
-does not use it.
-
-cutlet (polm/cutlet)
-
-MIT License
-
-Copyright (c) 2020 Paul O'Leary McCann
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-Convert-Numbers-to-Japanese (Greatdane)
-
-The MIT License (MIT)
-Copyright (c) 2018 David Wilson, https://github.com/Greatdane
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-===============================================================================
-fastcluster
-===============================================================================
-
-Copyright:
-  * Until package version 1.1.23: © 2011 Daniel Müllner <https://danifold.net>
-  * All changes from version 1.1.24 on: © Google Inc. <https://www.google.com>
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
-
-  * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
-  * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-===============================================================================
-text-processing-rs: NOTICE
-===============================================================================
+-------------------------------------------------------------------------------
 
 text-processing-rs
 Copyright 2026 FluidInference
@@ -465,74 +355,8 @@ This product's binary distributions (e.g. the published xcframework) also
 statically link third-party libraries. See THIRD-PARTY-LICENSES.md for the
 full list and their licenses.
 
-The text-processing-rs v0.3.1 build that FluidAudio 0.18.3 ships statically links
-the works below, each under the licence named. River uses each dual-licensed crate
-under the MIT licence; their copyright lines and the MIT licence text are in the
-"MIT License (Rust crates linked through text-processing-rs)" section below, and
-the Apache License 2.0 text is in its own section. None of these crates ships a
-NOTICE file.
-
-  * NVIDIA NeMo Text Processing, Copyright (c) NVIDIA CORPORATION & AFFILIATES,
-    Apache-2.0. https://github.com/NVIDIA/NeMo-text-processing
-  * superslice 1.0.0, Alkis Evlogimenos, Apache-2.0.
-  * MIT: generic-array 1.4.3, nom 7.1.3, ordered-float 5.3.0, simd-adler32 0.3.9.
-  * MIT OR Unlicense, used under MIT: memchr 2.8.3.
-  * MIT OR Zlib OR Apache-2.0, used under MIT: miniz_oxide 0.8.9.
-  * MIT OR Apache-2.0, used under MIT: anyhow 1.0.103, bitflags 2.13.0,
-    crc32fast 1.5.0, flate2 1.1.9, getrandom 0.3.4, itertools 0.14.0,
-    lazy_static 1.5.0, libc 0.2.186, num-traits 0.2.19, rand 0.9.4,
-    rand_chacha 0.9.0, rand_core 0.9.5, rustfst 1.3.1, serde 1.0.228,
-    serde_core 1.0.228, typenum 1.20.1, and the Rust standard library.
-
-===============================================================================
-MIT License (Rust crates linked through text-processing-rs)
-===============================================================================
-
-Copyright (c) 2014-2026 Alex Crichton (flate2)
-Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors (crc32fast)
-Copyright (c) 2015 Andrew Gallant (memchr)
-Copyright 2013-2014 RAD Game Tools and Valve Software;
-Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC;
-Copyright (c) 2017 Frommi (miniz_oxide)
-Copyright (c) 2014-2019 Geoffroy Couprie (nom)
-Copyright (c) 2015 Bartłomiej Kamiński (generic-array)
-Copyright (c) 2015 Jonathan Reem (ordered-float)
-Copyright (c) 2021 Marvin Countryman (simd-adler32)
-Copyright (c) 2014 Paho Lurie-Gregg (typenum)
-Copyright (c) 2015 bluss (itertools)
-Copyright (c) 2010 The Rust Project Developers (lazy_static)
-Copyright (c) 2014 The Rust Project Developers (bitflags, num-traits)
-Copyright (c) The Rust Project Developers (libc, the Rust standard library)
-Copyright 2018 Developers of the Rand project;
-Copyright (c) 2014 The Rust Project Developers (rand, rand_chacha, rand_core)
-Copyright (c) 2018-2025 The rust-random Project Developers;
-Copyright (c) 2014 The Rust Project Developers (getrandom)
-Copyright (c) David Tolnay (anyhow)
-Copyright (c) Erick Tryzelaar and David Tolnay (serde, serde_core)
-Copyright (c) Alexandre Caulier and the rustfst contributors (rustfst)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 ===============================================================================
 Apache License 2.0
-(swift-transformers, swift-jinja, Swift Collections, Swift Crypto, FluidAudio,
-text-processing-rs, NVIDIA NeMo Text Processing, superslice, misaki)
 ===============================================================================
 
 Apache License
