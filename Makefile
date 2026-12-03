@@ -146,7 +146,8 @@ verify: sign
 		(echo "FAIL: FluidAudio's text-to-speech data is in the bundle; River must not ship it"; exit 1)
 	@echo "OK: no text-to-speech data"
 	@test "$$(nm -U $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME) | wc -l)" -le 1 || \
-		(echo "FAIL: the app binary still carries its symbol table"; exit 1)
+		(echo "FAIL: the app binary still carries its symbol table; the first symbols left:"; \
+		 nm -U $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME) | head -20; exit 1)
 	@echo "OK: app binary stripped"
 	@for bin in $(SPARKLE_BINARIES); do \
 		test "$$(lipo -archs $$bin)" = arm64 || \
