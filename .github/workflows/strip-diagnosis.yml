@@ -33,11 +33,10 @@ jobs:
         run: nm -U -m .build/River.app/Contents/MacOS/River
 
       - name: The Makefile's strip check
+        shell: sh
         run: |
-          set -euo pipefail
-          # The same test line as `make verify`, which needs a signed bundle.
-          line=$(grep -F "___isPlatformVersionAtLeast\$\$' | wc -l" Makefile)
-          echo "$line"
+          # The same test as `make verify`, which needs a signed bundle, run under sh as
+          # make runs it: no pipefail, so an empty grep doesn't end the pipeline.
           left=$(nm -U .build/River.app/Contents/MacOS/River | grep -v -e ' __mh_execute_header$' -e ' ___isPlatformVersionAtLeast$' | wc -l)
           echo "symbols left beyond the allowed two: $left"
           test "$left" -eq 0
