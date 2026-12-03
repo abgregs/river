@@ -2,7 +2,7 @@
 
 **River removed Phonon-2 on 2026-12-02** ([../planning/0037_fluidaudio-engine.md](../planning/0037_fluidaudio-engine.md)), so this note is a record of why the question arose and what the sources said.
 
-Whether the Kensho SPGISpeech dataset terms reach River, which offers Phonon-2 (Fermion Research, CC BY 4.0) and NVIDIA Parakeet TDT v2 and downloads their weights from Hugging Face when the user picks one. Researched 2026-12-02 against the model cards and NOTICE files of Fermion Research, FluidInference and NVIDIA on Hugging Face, and Kensho's own terms text on Hugging Face and on its dataset site. Sources are numbered in §6. Anything marked **(inferred)** has no primary-source confirmation. This is a diligence note, not legal advice.
+Whether the Kensho SPGISpeech dataset terms reach River, which offered Phonon-2 until 2026-12-02 (Fermion Research, CC BY 4.0) and NVIDIA Parakeet TDT v2 and downloads their weights from Hugging Face when the user picks one. Researched 2026-12-02 against the model cards and NOTICE files of Fermion Research, FluidInference and NVIDIA on Hugging Face, and Kensho's own terms text on Hugging Face and on its dataset site. Sources are numbered in §6. Anything marked **(inferred)** has no primary-source confirmation. This is a diligence note, not legal advice.
 
 ## 1. Summary
 
