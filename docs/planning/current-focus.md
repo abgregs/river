@@ -4,6 +4,8 @@ The project status log and the maintainer's queue; kept current by the maintaine
 
 ## Status
 
+**`v0.3.0` release candidate passed** (2026-12-03). `v0.3.0-rc2` built, notarized and published as a pre-release after two fixes: `make verify` allows the runtime symbol Xcode 26's `strip` keeps ([#112](https://github.com/abgregs/river/pull/112); `rc1` failed on it), and the maintainer accepted Apple's updated Program License Agreement (`notarytool` 403). An installed `v0.2.1` updated itself to rc2 on the automatic path, and 0.3.0 worked on device ([../architecture/release-troubleshooting.md](../architecture/release-troubleshooting.md), "Rehearse a Sparkle update"). The CHANGELOG names the `[0.3.0]` section for the release tag.
+
 **No release is scheduled** (maintainer, 2026-11-23). The work continues as ongoing development until the maintainer decides to release; the `v0.3.0` plan below records the order the work has followed, not a release scope. After PR 11 comes planning [0039](0039_pipeline-rule-owners.md): one PR for 11a to 11c, then 11d, then PR 12.
 
 **`v0.3.0` planned: fifteen PRs, landed one at a time** (2026-11-04; PR 7a added 2026-11-10, PR 7b 2026-11-11). The maintainer set the scope of `v0.3.0`, the first release since `v0.2.1`, in a planning session after PR #82 merged. It ships the unshipped work on `main` plus a custom settings panel, a recorded dictation shortcut, the live text hidden by default, and a first-run model choice. The PRs, in order:
