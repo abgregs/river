@@ -28,7 +28,7 @@ show as raw text. -->
 - Esc cancels a recording, as fn does. Esc reaches other apps as usual between recordings.
 - A new speech model, NVIDIA Parakeet TDT v2: fast and accurate English with punctuation.
 - Settings' Model section names the folder where models are saved and the space they take, and deletes a downloaded model you no longer use.
-- Clicking the version in Settings opens About River, which credits each model and open-source package with its licence.
+- Clicking the version in Settings opens About River, which credits each model and the open-source packages River uses, and points to the full notices.
 - A new recording indicator, Glass: a pane of frost over 川 that your voice ripples and clears, with stronger ripples when you speak louder.
 - You can dictate before the speech model is ready. River records as usual and types your words once the model has downloaded and is ready. If you finish speaking first, a status in the recording indicator's place shows what it is waiting for: the download with its percentage, then the preparation, then a check as the text types.
 - If the model fails to load, River keeps your recording and transcribes it the next time the model loads, holding the text for Paste last instead of typing it. Settings shows how many recordings it kept. Kept recordings stay in memory only, so quitting River discards them.
@@ -84,6 +84,7 @@ show as raw text. -->
 - **A download that fails part-way is not checked.** Its failed status, Try Again and the recording River keeps were not tried on a Mac with a real download that stopped part-way.
 - **A model's first preparation can take minutes.** After a download, macOS compiles the model for this Mac: about 20 seconds for Parakeet TDT v2 and minutes for the large Whisper models. A cleaning tool that empties caches makes it happen again. You can dictate meanwhile; the text types once the model is ready.
 - **Switching between two large models holds both in memory.** The new model loads beside the one in use, about 3 GB for Whisper Large v3 Turbo and Distil Large v3 together, until the switch is done. Its effect on an 8 GB Mac is not measured.
+- **The live text can waver after a long pause.** After a pause of about 20 seconds, the live text can take several seconds to catch up. The typed text is right.
 - **Trailing invented text.** After real speech, the model can append a plausible sentence that you never said — most often when a dictation ends with silence or breath. Silence trimming and no-speech gating reduce it; they do not eliminate it. Check what lands before sending it.
 - **The shortcut recorder says little to VoiceOver.** VoiceOver announces a refused shortcut, but not that recording started, that a shortcut was saved, or that recording was cancelled.
 - **Contrast of the recording indicator.** Increase Contrast does not change the indicator, whose strokes are faint while River waits to hear you, and in Light mode its frosted strokes measure 2.65:1 against the panel, below 3:1.

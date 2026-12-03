@@ -2,9 +2,9 @@ import Foundation
 
 /// What River credits in the About window and its notices file (planning 0036, The panel ends
 /// with the version line): the models first, then the open-source software built into the app.
-/// **Why:** River ships MIT, Apache-2.0 and BSD packages, MIT-licensed Whisper models and
-/// CC BY 4.0 models (planning 0037), and each licence requires its notice or attribution to
-/// travel with every copy. The full texts are in `noticesFileName`, which `make verify`
+/// **Why:** River ships MIT, Apache-2.0 and BSD packages and downloads MIT-licensed Whisper
+/// models and CC BY 4.0 models (planning 0037); each licence asks for its notice or
+/// attribution, and the packages' notices must travel with every copy. The full texts are in `noticesFileName`, which `make verify`
 /// requires in the bundle.
 enum Credits {
     struct Software: Equatable {

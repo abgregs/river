@@ -31,8 +31,8 @@ MENU_BAR_GLYPH_NAMES := MenuBarReady MenuBarWithDot
 GLASS_SHADER := Sources/River/Shaders/KawaGlass.metal
 GLASS_AIR := $(BUILD_DIR)/KawaGlass.air
 GLASS_METALLIB := $(BUILD_DIR)/KawaGlass.metallib
-# The licence notices for the models and packages River ships (planning 0036): MIT and
-# Apache-2.0 both require their notice to travel with every copy.
+# The licence notices for the packages River ships and the models it downloads (planning
+# 0036): MIT and Apache-2.0 both require their notice to travel with every copy.
 NOTICES := Sources/River/Resources/ThirdPartyNotices.txt
 # FluidAudio builds a resource bundle of text-to-speech pronunciation data, derived from
 # GPL-3.0-or-later and CC-BY-SA-4.0 sources (planning 0037). River has no text-to-speech and
