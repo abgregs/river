@@ -75,9 +75,8 @@ enum Constants {
 
     // The Model section's catalogue (planning 0036), in no particular order: the table groups
     // and sorts it. Whisper names are the exact `argmaxinc/whisperkit-coreml` repo folders
-    // WhisperKit downloads (verified against WhisperKit 0.18's model tables); Parakeet and
-    // Phonon names are the FluidAudio 0.18.3 repo names `FluidAudioLoader` maps (planning
-    // 0037). Sizes are the Hugging Face file sizes of what each engine downloads, Whisper Base
+    // WhisperKit downloads (verified against WhisperKit 0.18's model tables); the Parakeet
+    // name is the FluidAudio 0.18.3 repo name `FluidAudioLoader` maps (planning 0037). Sizes are the Hugging Face file sizes of what each engine downloads, Whisper Base
     // measured from River's cache (2026-11-09). Descriptions are the settings panel study's
     // (round 13). Still provisional: each entry must earn its place via a 0022 scorecard.
     static let curatedModels: [ModelOption] = [
@@ -107,12 +106,6 @@ enum Constants {
             name: "parakeet-tdt-0.6b-v2-coreml", label: "Parakeet TDT v2", provider: "NVIDIA", family: "Parakeet",
             summary: "Fast and accurate English with punctuation. The first load takes a while.",
             downloadMegabytes: 464, engine: .fluidAudio, minimumMacOS: 14, licence: .ccBy4
-        ),
-        ModelOption(
-            name: "phonon-2-coreml", label: "Phonon-2", provider: "Fermion Research", family: "Phonon",
-            summary: "A compact retraining of Parakeet for English, with punctuation.",
-            downloadMegabytes: 378, engine: .fluidAudio, minimumMacOS: 15, licence: .ccBy4,
-            basedOn: "NVIDIA Parakeet TDT 0.6B v3"
         ),
     ]
 
