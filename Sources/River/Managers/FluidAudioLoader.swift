@@ -91,7 +91,7 @@ enum FluidAudioLoaderError: Error, LocalizedError {
     var errorDescription: String? { "River doesn’t know this FluidAudio model." }
 }
 
-/// A loaded Parakeet model. They take no custom-dictionary terms: the prompt is
+/// A loaded Parakeet model. It takes no custom-dictionary terms: the prompt is
 /// Whisper's (planning 0037). The encoder reads 15 s at a time, and FluidAudio splits a longer
 /// clip into overlapping windows itself (planning 0039).
 @MainActor
