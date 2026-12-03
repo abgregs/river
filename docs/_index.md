@@ -2,7 +2,7 @@
 
 A macOS menu bar dictation app. Hold (or tap) a configurable activation key → capture mic audio → transcribe locally with WhisperKit or FluidAudio → type at cursor. Apple Silicon, macOS 14+.
 
-These docs are the source of truth for how River is built and maintained. The working convention: before a non-trivial change, surface the applicable conventions from these docs. Contributing requires no particular agent, harness, or tooling. Doc updates alongside a change are welcome, not a requirement — doc/code drift is caught by the maintainer's automated doc sync ([conventions/doc-maintenance.md](conventions/doc-maintenance.md)).
+These docs are the source of truth for how River is built and maintained, and the context to read before a change. Contributing requires no particular agent, harness, or tooling, and contributors are not asked to update docs: the maintainer keeps them current ([conventions/doc-maintenance.md](conventions/doc-maintenance.md)).
 
 ## Map
 
@@ -46,4 +46,4 @@ Concerns that cut across categories, where two rules can each be accurate yet co
 - Rules carry a `**Why:**` annotation when the rationale isn't obvious or when the rule replaces a previous convention.
 - Docs cross-link freely: a convention links to the architecture it depends on; a requirement links to the conventions that govern its implementation.
 
-If something is missing or stale, it's a doc bug — a fix alongside your change is welcome, or just flag it; the doc sync will catch it.
+If something is missing or stale, it's a doc bug: flag it in your issue or pull request, and the maintainer fixes it.

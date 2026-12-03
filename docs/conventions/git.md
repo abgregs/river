@@ -4,7 +4,6 @@
 
 - **`main`** is always green and always installable. Protected — no direct pushes.
 - **Feature branches** off `main`: `feat/<short-description>`, `fix/<short-description>`, `docs/<short-description>`.
-- The `docs/doc-sync-*` prefix is reserved for the automated doc-sync routine's branches ([doc-maintenance.md](doc-maintenance.md)).
 - **Stacked branches** allowed when work naturally chains: `feat/foo-step-2` branches off `feat/foo-step-1`. At creation each targets its **parent**; a child retargets to `main` only after its parent merges (see the stacked-PR rules under Pull requests). **Why:** replaces the "both target main" wording that contradicted the PR-section convention — targeting the parent at creation is what keeps a stacked PR's diff reviewable as just its own changes.
 
 ## Commits
@@ -28,7 +27,7 @@ fix(audio): wait for first buffer before stopping capture
 - Add a bounded wait (up to 300 ms) for at least one buffer before teardown
 ```
 
-No emoji. No co-author trailers from tools. No `chore: misc updates` style commits. No empty commits — sole exception: the doc-sync run-record commit ([doc-maintenance.md](doc-maintenance.md)).
+No emoji. No co-author trailers from tools. No `chore: misc updates` style commits. No empty commits.
 
 ## Pull requests
 
