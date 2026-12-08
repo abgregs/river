@@ -19,6 +19,10 @@ show as raw text. -->
 
 ## [Unreleased]
 
+### Added
+
+- Settings, Dictation: "Type" chooses when your words appear. When I finish, the default, types once you finish, wherever your cursor is then, as before. As I speak types them at the cursor while you talk, a word at a time once River is sure of it, and never deletes a word it has typed. Clicking into another field or app ends the dictation; any words not yet typed are kept for Paste last.
+
 ## [0.3.0] - 2026-12-03
 
 A setup window and a new Settings window, a dictation shortcut you record, Paste last and Copy last, live text, the 川 mark with a new recording indicator, and a second speech engine with NVIDIA Parakeet TDT v2.

@@ -74,6 +74,13 @@ enum Settings {
         name: "streamingDictation",
         defaultValue: true
     )
+    // When a dictation is typed: once it ends, or while the user speaks (planning 0042). As I
+    // speak is opt-in, like every feature added after the first release (core-feature.md item
+    // 9). Read at each press; as I speak needs `streamingDictation`.
+    static let typingMode = SettingKey<TypingMode>(
+        name: "typingMode",
+        defaultValue: .whenFinished
+    )
     // Keep the microphone running between dictations, so the first word isn't cut off
     // (planning 0033, decision 3, as amended for v0.3.0). Default on; off opens the
     // microphone only for the recording, as before 0033. Named for its on state.
@@ -238,4 +245,5 @@ extension DefaultsConvertible where Self: RawRepresentable {
 }
 
 extension ActivationMode: DefaultsConvertible {}
+extension TypingMode: DefaultsConvertible {}
 extension Shortcut: DefaultsConvertible {}

@@ -16,6 +16,57 @@ enum FocusedTargetClassification: Equatable {
     case unknown
 }
 
+/// Which element has keyboard focus, compared by identity only, never read for its content
+/// (typing "As I speak", planning 0042). Two reads of the same element are equal.
+struct FocusedElement: Equatable {
+    let reference: AnyObject
+
+    static func == (lhs: FocusedElement, rhs: FocusedElement) -> Bool {
+        CFEqual(lhs.reference, rhs.reference)
+    }
+}
+
+/// Watches focus leave one app's field, live until `stop()`: an `AXObserver` on the app's focused
+/// element and focused window, and the workspace's app activation. Its handler runs once, on the
+/// main thread, the first time focus moves (planning 0042).
+@MainActor
+final class FocusWatch {
+    final class Handler {
+        private var onMove: (@MainActor () -> Void)?
+        init(_ onMove: @escaping @MainActor () -> Void) { self.onMove = onMove }
+        @MainActor func fire() {
+            let onMove = self.onMove
+            self.onMove = nil
+            onMove?()
+        }
+    }
+
+    private var observer: AXObserver?
+    private let appElement: AXUIElement?
+    private var activation: NSObjectProtocol?
+    let handler: Handler
+
+    init(observer: AXObserver?, appElement: AXUIElement?, activation: NSObjectProtocol?, handler: Handler) {
+        self.observer = observer
+        self.appElement = appElement
+        self.activation = activation
+        self.handler = handler
+    }
+
+    func stop() {
+        if let activation { NSWorkspace.shared.notificationCenter.removeObserver(activation) }
+        activation = nil
+        guard let observer else { return }
+        if let appElement {
+            for notification in AccessibilityCapability.focusNotifications {
+                AXObserverRemoveNotification(observer, appElement, notification as CFString)
+            }
+        }
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+        self.observer = nil
+    }
+}
+
 enum AccessibilityCapabilityError: Error, LocalizedError {
     case notGranted
 
@@ -84,6 +135,21 @@ final class AccessibilityCapability: Capability {
     // an AX error such as a messaging timeout. `nil` in production. Mirrors
     // `trustReadForTesting`.
     var focusedElementReadForTesting: (() -> (role: String?, subrole: String?, error: AXError?))?
+
+    // internal for testability — replaces the focused element's identity read in
+    // `focusedElement()`, so a test moves focus without touching the host's. Read only when
+    // `skipPostForTesting` is set; nil there means unreadable.
+    var focusedElementForTesting: FocusedElement?
+
+    // internal for testability — the focus watches started under `skipPostForTesting`, which
+    // register no `AXObserver`; `moveFocusForTesting()` fires them as a real move would.
+    private var focusWatchesForTesting: [FocusWatch] = []
+
+    func moveFocusForTesting() {
+        let watches = focusWatchesForTesting
+        focusWatchesForTesting = []
+        watches.forEach { $0.handler.fire() }
+    }
 
     var status: AnyPublisher<CapabilityStatus, Never> { subject.eraseToAnyPublisher() }
     var currentStatus: CapabilityStatus { subject.value }
@@ -158,6 +224,76 @@ final class AccessibilityCapability: Capability {
             break
         }
         return classification
+    }
+
+    /// The element with keyboard focus now, for typing "As I speak" to notice focus moving
+    /// (planning 0042). Read-only, compared by identity; nil when it can't be read, which the
+    /// caller treats as unchanged (fail open, like the insertion guard).
+    func focusedElement() -> FocusedElement? {
+        if skipPostForTesting { return focusedElementForTesting }
+        guard currentStatus == .granted else { return nil }
+        let systemWide = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(systemWide, Constants.focusedElementReadTimeoutSeconds)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        return FocusedElement(reference: focused)
+    }
+
+    // What a focus watch listens for: a new element or a new window in the watched app.
+    nonisolated static let focusNotifications = [kAXFocusedUIElementChangedNotification, kAXFocusedWindowChangedNotification]
+
+    /// Calls `onMove` once, on the main thread, when another app comes to the front or the
+    /// focused element or window of `app` changes (planning 0042). An app that refuses an
+    /// observer is watched for app switches only; the caller's read before each delivery still
+    /// applies. Stop it with `FocusWatch.stop()`.
+    func watchFocus(of app: pid_t, onMove: @escaping @MainActor () -> Void) -> FocusWatch {
+        let handler = FocusWatch.Handler(onMove)
+        if skipPostForTesting {
+            let watch = FocusWatch(observer: nil, appElement: nil, activation: nil, handler: handler)
+            focusWatchesForTesting.append(watch)
+            return watch
+        }
+        let activation = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+            guard pid != app else { return }
+            MainActor.assumeIsolated { handler.fire() }
+        }
+        let (observer, appElement) = makeFocusObserver(of: app, handler: handler)
+        return FocusWatch(observer: observer, appElement: appElement, activation: activation, handler: handler)
+    }
+
+    // The `AXObserver` half of a focus watch, added to the main run loop; nil without a grant or
+    // when the app refuses it.
+    private func makeFocusObserver(of app: pid_t, handler: FocusWatch.Handler) -> (AXObserver?, AXUIElement?) {
+        guard currentStatus == .granted else { return (nil, nil) }
+        var created: AXObserver?
+        let callback: AXObserverCallback = { _, _, _, refcon in
+            guard let refcon else { return }
+            let handler = Unmanaged<FocusWatch.Handler>.fromOpaque(refcon).takeUnretainedValue()
+            // The observer's source is on the main run loop, so this is the main thread.
+            MainActor.assumeIsolated { handler.fire() }
+        }
+        guard AXObserverCreate(app, callback, &created) == .success, let observer = created else {
+            insertLogger.info("Focus watch: no observer for the app; watching by app switches and reads only")
+            return (nil, nil)
+        }
+        let appElement = AXUIElementCreateApplication(app)
+        // The watch holds the handler for as long as the observer can call it.
+        let refcon = Unmanaged.passUnretained(handler).toOpaque()
+        var added = 0
+        for notification in Self.focusNotifications
+        where AXObserverAddNotification(observer, appElement, notification as CFString, refcon) == .success {
+            added += 1
+        }
+        guard added > 0 else {
+            insertLogger.info("Focus watch: the app sends no focus notifications; watching by app switches and reads only")
+            return (nil, nil)
+        }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+        return (observer, appElement)
     }
 
     /// Pure editable-role table for the paste guard. Allowlisted roles →

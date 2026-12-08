@@ -92,6 +92,15 @@ final class DictationStream {
     /// by itself; the next one runs when due.
     var showsPreview = true
 
+    /// Called with text to type at the cursor while the user speaks (typing "As I speak",
+    /// planning 0042): words two provisional decodes in a row agree on, then what the committed
+    /// transcript adds after them, and at release the rest of it. Each call carries only new
+    /// text, with its leading space; nothing typed is ever taken back. Set, provisional decodes
+    /// run whether or not the live text shows. Nil types nothing while the user speaks.
+    var onConfirmedText: ((String) -> Void)?
+    private var confirmed = ConfirmedWords()
+    private var typesAsSpoken: Bool { onConfirmedText != nil }
+
     var text: String { joiner.text }
     var shownText: String { [joiner.text, provisional].filter { !$0.isEmpty }.joined(separator: " ") }
 
@@ -169,6 +178,9 @@ final class DictationStream {
         if !provisional.isEmpty {
             provisional = ""
             onTextChange?(shownText)
+        }
+        if typesAsSpoken, !isCanceled {
+            type(confirmed.finish(ConfirmedWords.words(joiner.text)))
         }
         let text = joiner.text
         return Outcome(text: text, error: failure, emptyReason: text.isEmpty && failure == nil ? emptyReason : nil)
@@ -248,22 +260,43 @@ final class DictationStream {
     }
 
     private func provisionalRangeIfDue() -> Range<Int>? {
-        guard showsPreview, let interval = provisionalIntervalSamples, !isFinishing, failedFrom == nil,
+        guard showsPreview || typesAsSpoken, let interval = provisionalIntervalSamples, !isFinishing, failedFrom == nil,
               samples.count - provisionalFrom >= interval else { return nil }
         let open = segmenter.segmentStart..<samples.count
         guard segmenter.voicedSeconds(in: open) >= provisionalMinVoicedSeconds else { return nil }
         return open
     }
 
-    // Display only: a failure or an empty result changes nothing, a cut since the decode
-    // started makes the result stale (the committed segment will replace it), and a hide
-    // since it started drops it.
+    // Never part of the transcript: a failure or an empty result changes nothing, and a cut
+    // since the decode started makes the result stale (the committed segment will replace it).
+    // It is a guess for typing "As I speak", which types only the words two guesses agree on, and
+    // the panel's text unless the live text was hidden since the decode started.
     private func decodeProvisional(_ range: Range<Int>) async {
-        guard let decoded = try? await decodeClip(range, forTranscript: false), showsPreview,
+        guard let decoded = try? await decodeClip(range, forTranscript: false),
               !isCanceled, failedFrom == nil, segmenter.segmentStart == range.lowerBound else { return }
+        let guess = decoded.trimmingCharacters(in: .whitespaces)
+        if typesAsSpoken {
+            // The transcript as it would read with this guess committed, its held punctuation
+            // left out: the end of a clip is not the end of a sentence.
+            var joined = joiner
+            joined.appendCold(guess)
+            type(confirmed.guess(ConfirmedWords.words(joined.bodies.joined(separator: " "))))
+        }
+        guard showsPreview else { return }
         provisionalCount += 1
-        provisional = decoded.trimmingCharacters(in: .whitespaces)
+        provisional = guess
         onTextChange?(shownText)
+    }
+
+    // The committed transcript reached the confirmed words: type what it adds after them.
+    private func typeCommitted() {
+        guard typesAsSpoken else { return }
+        type(confirmed.commit(ConfirmedWords.words(joiner.bodies.joined(separator: " "))))
+    }
+
+    private func type(_ text: String) {
+        guard !text.isEmpty, !isCanceled else { return }
+        onConfirmedText?(text)
     }
 
     private func drain() async {
@@ -323,6 +356,7 @@ final class DictationStream {
                     self.previous = range
                     provisional = ""
                     onTextChange?(shownText)
+                    typeCommitted()
                     return
                 }
                 logger.info("Overlap did not align; decoding the segment on its own")
@@ -347,6 +381,7 @@ final class DictationStream {
         previous = range
         provisional = ""
         onTextChange?(shownText)
+        typeCommitted()
     }
 
     // The clip with silence trimmed, decoded; nil when it holds no speech.

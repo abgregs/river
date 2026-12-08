@@ -71,6 +71,11 @@ final class RiverSession {
     // The recording's audio and its transcription, made at every press (planning 0039); nil
     // between recordings.
     private var stream: DictationStream?
+    // The current recording's typing "As I speak" (planning 0042); nil when the setting is off or
+    // the dictation types at release.
+    private var liveTyping: LiveTyping?
+    // internal for testability — whether a dictation is typing as the user speaks.
+    var hasLiveTypingForTesting: Bool { liveTyping != nil }
     // The text transcribed so far for the transcript panel. Unlike `lastTranscript` this
     // content does reach the UI layer: showing it is the point. Still never logged.
     private let liveTranscriptSubject = CurrentValueSubject<String, Never>("")
@@ -292,8 +297,12 @@ final class RiverSession {
         liveTextAllowedSubject.send(transcription.currentModelLoadState == .ready)
         // Made even while the model isn't ready: its segments fail until it is, and it then
         // decodes from the first failed one in one piece at release.
-        let stream = makeStream(streaming: settings.value(for: Settings.streamingDictation))
+        let streaming = settings.value(for: Settings.streamingDictation)
+        let stream = makeStream(streaming: streaming)
         self.stream = stream
+        if streaming, settings.value(for: Settings.typingMode) == .asYouSpeak {
+            startLiveTyping(into: stream)
+        }
         let audio = self.audio
         Task { @MainActor in
             await audio.startRecording { stream.append($0) }
@@ -314,6 +323,29 @@ final class RiverSession {
         return stream
     }
 
+    // typing "As I speak" (planning 0042): the stream's confirmed words type into the field focused
+    // at the press. With a clearly non-editable element focused (a button, a list row), this
+    // dictation types at release instead, as with the setting off, so none is lost; an unknown
+    // role types live (fail open).
+    private func startLiveTyping(into stream: DictationStream) {
+        guard accessibility.classifyFocusedTarget() != .nonEditable else {
+            logger.info("As I speak: no text field focused at the press; typing at release")
+            return
+        }
+        let live = LiveTyping(insertion: textInsertion, accessibility: accessibility) { [weak self] in
+            self?.focusMoved()
+        }
+        liveTyping = live
+        stream.onConfirmedText = { [weak live] text in live?.type(text) }
+    }
+
+    // Focus left the field or the app dictated into: the dictation ends, as at a release
+    // (planning 0042), so words meant for one place never land in another.
+    private func focusMoved() {
+        guard currentState == .recording else { return }
+        Task { @MainActor in await self.handleDeactivate() }
+    }
+
     // internal for testability — full cycle: `.recording` → `.processing` →
     // capture/transcribe/paste → `.idle`. Async so tests can `await`
     // the complete cycle. Each step's failure is caught independently so the
@@ -331,7 +363,9 @@ final class RiverSession {
         defer { returnToIdle() }
         // The app dictated into: the one in front at the release, so in a tap mode a click into
         // another app before the stop types there (planning 0004).
-        let app = textInsertion.appInFront()
+        let live = liveTyping
+        liveTyping = nil
+        let app = live?.app ?? textInsertion.appInFront()
         let stream = self.stream
         self.stream = nil
         let released = ContinuousClock.now
@@ -346,6 +380,7 @@ final class RiverSession {
             // No live audio arrived, so the stream holds only the pre-roll, audio from before the
             // press, which is never typed on its own (planning 0033).
             stream?.cancel()
+            live?.stop()
         } else if let stream {
             // The stream decodes what is left, on every path (planning 0039). After a capture
             // failure that is the audio that did arrive: discarding it would lose the user's words
@@ -365,7 +400,10 @@ final class RiverSession {
                 // Notice, which macOS keeps: an info line is gone before anyone reads the log.
                 logger.notice("Nothing typed: \(String(describing: reason), privacy: .public), with \(self.transcription.currentModelName, privacy: .public)")
             }
-            if !outcome.text.isEmpty {
+            if let live {
+                // The words were typed as the user spoke; `finish` waits for the last of them.
+                await finishLiveTyping(live, transcript: outcome.text)
+            } else if !outcome.text.isEmpty {
                 await deliver(outcome.text, into: app)
             }
         }
@@ -461,6 +499,25 @@ final class RiverSession {
         modelWait.cancel()
     }
 
+    // The end of a typing "As I speak" dictation (planning 0042). Words not typed, because focus
+    // moved or typing failed, are held as the last transcript, so Paste last types exactly those;
+    // otherwise the last transcript is the whole dictation, as for any other.
+    private func finishLiveTyping(_ live: LiveTyping, transcript: String) async {
+        let held = await live.finish()
+        guard !transcript.isEmpty else { return }
+        if held.isEmpty {
+            lastTranscript = transcript
+            return
+        }
+        lastTranscript = held
+        if let failure = live.failure {
+            logger.error("Text insertion failed: \(LogRedaction.redactUserPaths(failure.localizedDescription), privacy: .public)")
+            errorSubject.send(.textInsertion(underlying: failure))
+        } else {
+            eventSubject.send(.textHeld)
+        }
+    }
+
     // Retains the transcript, then types it at the cursor. Retained before the paste
     // attempt: recovery is available even when insertion fails (planning 0019 AC1).
     // Content is never logged — only its count is; see logging.md anti-pattern #4.
@@ -517,6 +574,9 @@ final class RiverSession {
         logger.info("Cancel: discarding in-flight recording (no transcription, no paste)")
         stream?.cancel()
         stream = nil
+        // Words already typed stay (planning 0042).
+        liveTyping?.stop()
+        liveTyping = nil
         liveTranscriptSubject.send("")
         let audio = self.audio
         Task { @MainActor in await audio.discardRecording() }
@@ -542,6 +602,8 @@ final class RiverSession {
         logger.info("Discard: another shortcut used the dictation key (no transcription, no paste, no cue)")
         stream?.cancel()
         stream = nil
+        liveTyping?.stop()
+        liveTyping = nil
         liveTranscriptSubject.send("")
         let audio = self.audio
         Task { @MainActor in await audio.discardRecording() }

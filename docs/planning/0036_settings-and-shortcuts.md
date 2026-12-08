@@ -22,6 +22,7 @@
 | Shortcuts | Paste last transcription | recorder | `pasteLastShortcut` (new) | ⌃⌥V | 9 |
 | Shortcuts | Copy last transcription | recorder | `copyLastShortcut` (new) | ⌃⌥C (maintainer, 2026-11-15) | 9 |
 | Shortcuts | Toggle live text | recorder | `liveTextShortcut` (new) | ⌃⌥L | 10 |
+| Dictation | Type | When I finish / As I speak | `typingMode` (new, [0042](0042_type-as-you-speak.md)) | When I finish | 0042 |
 | Dictation | Play sounds when dictation starts and stops | toggle | `playFeedbackSounds` | off | 7 |
 | Dictation | Keep the microphone ready | toggle | `keepMicrophoneReady` (new; replaces `micOnlyWhileDictating`, inverted) | on | 7 |
 | Model | Model | catalogue: the model in use with its status, search, a provider filter, a table with a Select button per row | `selectedModel` | `openai_whisper-small.en` | 7 |

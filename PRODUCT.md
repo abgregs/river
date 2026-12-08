@@ -40,11 +40,11 @@ Three things together, which a neighboring product cannot truthfully copy withou
 
 **Today:** activation-to-text cycle in three modes; ten configurable activation keys; keystroke injection with a non-editable-target guard; a floating recording indicator with live input level and transient error toasts; optional sound cues; cancel-recording; copy-last-transcript recovery; a model picker with load-state feedback; guided onboarding and a Permissions menu item; launch at login; in-app auto-update.
 
-**Constraints:** macOS 14+, Apple Silicon only. English-only models today. Transcription is paste-at-the-end, not streaming. The transcription model is replaceable by design, so nothing user-facing should name or depend on a specific model or vendor.
+**Constraints:** macOS 14+, Apple Silicon only. English-only models today. Text is typed at the end by default; typing as the user speaks is an opt-in choice ([docs/planning/0042_type-as-you-speak.md](docs/planning/0042_type-as-you-speak.md)). The transcription model is replaceable by design, so nothing user-facing should name or depend on a specific model or vendor.
 
 **Scope (clarified 2026-09-16):** River is **dictation at the cursor**, and that is what the product, its audience framing, and its identity serve. Streaming insertion and text expansion refine that one job. Broader voice-to-text uses — voice notes, meeting capture, transcribing existing audio — are not ruled out forever, but they are not what this product is, and no design or identity decision should be made to accommodate them.
 
-**Open decisions:** whether a sharper standalone settings window replaces or supplements the menu bar dropdown, in the spirit of Raycast's panel, is undecided and deliberately not foreclosed; continuous streaming insertion and text expansion are specced but unimplemented.
+**Open decisions:** whether a sharper standalone settings window replaces or supplements the menu bar dropdown, in the spirit of Raycast's panel, is undecided and deliberately not foreclosed; text expansion is specced but unimplemented.
 
 ## Brand Commitments
 

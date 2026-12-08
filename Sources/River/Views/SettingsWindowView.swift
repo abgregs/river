@@ -376,10 +376,17 @@ private struct DictationPane: View {
     private var playFeedbackSounds: Bool = Settings.playFeedbackSounds.defaultValue
     @AppStorage(Settings.keepMicrophoneReady.name)
     private var keepMicrophoneReady: Bool = Settings.keepMicrophoneReady.defaultValue
+    @AppStorage(Settings.typingMode.name)
+    private var typingMode: TypingMode = Settings.typingMode.defaultValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(label: "Play sounds when dictation starts and stops", divider: false) {
+            SettingsRow(label: "Type", description: Text(typingMode.description), divider: false) {
+                RiverSegmentedChoice(title: "Type",
+                                     options: TypingMode.allCases.map { ($0, $0.label) },
+                                     selection: $typingMode)
+            }
+            SettingsRow(label: "Play sounds when dictation starts and stops") {
                 Toggle("Play sounds when dictation starts and stops", isOn: $playFeedbackSounds).labelsHidden()
             }
             SettingsRow(label: "Keep the microphone ready",

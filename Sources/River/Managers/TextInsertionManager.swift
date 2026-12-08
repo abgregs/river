@@ -155,9 +155,12 @@ final class TextInsertionManager {
     // is set on both the down and up events (the common pattern); apps insert on
     // key-down and ignore the up's string. Force-unwrap matches the CGEvent /
     // AVAudioFormat pattern elsewhere — the init only returns nil for an invalid
-    // keycode, and 0 is valid.
+    // keycode, and 0 is valid. The flags are cleared: an event made with no source takes the
+    // modifiers held now, and in Hold mode typing "As I speak" types while the dictation key,
+    // ⌥ or ⌃, is down (planning 0042).
     private static func makeUnicodeKeyEvent(_ string: String, keyDown: Bool) -> CGEvent {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: keyDown)!
+        event.flags = []
         let utf16 = Array(string.utf16)
         event.keyboardSetUnicodeString(stringLength: utf16.count, unicodeString: utf16)
         return event

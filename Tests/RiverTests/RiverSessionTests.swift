@@ -1379,6 +1379,132 @@ struct RiverSessionTests {
         var now: TimeInterval = 100
     }
 
+    // MARK: As I speak (planning 0042)
+
+    // Presses with As I speak chosen and speaks until the first confirmed words are typed,
+    // still recording: two guesses of the phrase being spoken must agree first.
+    @MainActor
+    private func speakUntilTyped(_ env: TestEnv) async throws {
+        env.store.setValue(TypingMode.asYouSpeak, for: Settings.typingMode)
+        try await loadModel(env, transcribing: "hello there")
+        env.session.handleActivate()
+        try await Task.sleep(nanoseconds: 20_000_000)
+        for _ in 0..<15 { env.microphone.publishForTest(makeNonSilentBuffer()) }
+        for _ in 0..<10 {
+            env.microphone.publishForTest(makeNonSilentBuffer())
+            await waitUntil { !env.accessibility.postedKeyDownTextForTesting.isEmpty }
+            if !env.accessibility.postedKeyDownTextForTesting.isEmpty { return }
+        }
+    }
+
+    @MainActor
+    @Test("as I speak types the words while recording, and the dictation reads whole once it ends")
+    func typesWhileSpeaking() async throws {
+        // The point of the mode: words at the cursor before the release, never typed twice.
+        let env = makeSession()
+        try await speakUntilTyped(env)
+        let typedWhileRecording = env.accessibility.postedKeyDownTextForTesting.joined()
+        let state = env.session.currentState
+        #expect(typedWhileRecording == "hello there")
+        #expect(state == .recording)
+
+        await env.session.handleDeactivate()
+        let typed = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typed == "hello there")
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("test-\(UUID().uuidString)"))
+        env.session.copyLastTranscript(to: pasteboard)
+        #expect(pasteboard.string(forType: .string) == "hello there")
+    }
+
+    @MainActor
+    @Test("when I finish, the default, types nothing until the release")
+    func whenFinishedTypesAtRelease() async throws {
+        // Opt-in (core-feature.md item 9): a fresh install behaves exactly as before.
+        let env = makeSession()
+        #expect(env.store.value(for: Settings.typingMode) == .whenFinished)
+        try await loadModel(env, transcribing: "hello there")
+        env.store.setValue(true, for: Settings.showLiveText)
+        env.session.handleActivate()
+        try await Task.sleep(nanoseconds: 20_000_000)
+        for _ in 0..<30 { env.microphone.publishForTest(makeNonSilentBuffer()) }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let typedWhileRecording = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typedWhileRecording.isEmpty)
+        await env.session.handleDeactivate()
+        let typed = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typed == "hello there")
+    }
+
+    @MainActor
+    @Test("focus moving ends the dictation, and words not yet typed are held for Paste last")
+    func focusMoveEndsDictation() async throws {
+        // Words meant for one field must never land in another; Paste last types exactly the
+        // words that didn't land, at the new cursor.
+        let env = makeSession()
+        let events = EventLog(env.session)
+        try await speakUntilTyped(env)
+        env.loader.texts[env.transcription.currentModelName] = "hello there general kenobi"
+        env.accessibility.moveFocusForTesting()
+        await waitUntil { env.session.currentState == .idle }
+
+        let typed = env.accessibility.postedKeyDownTextForTesting.joined()
+        let state = env.session.currentState
+        #expect(state == .idle)
+        #expect(typed == "hello there")
+        #expect(events.events == [.textHeld])
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("test-\(UUID().uuidString)"))
+        env.session.copyLastTranscript(to: pasteboard)
+        #expect(pasteboard.string(forType: .string) == "general kenobi")
+    }
+
+    @MainActor
+    @Test("another element focused before the next words holds them and ends the dictation")
+    func focusReadCatchesSilentApps() async throws {
+        // For apps that send no focus notifications: the read before each delivery.
+        let env = makeSession()
+        env.accessibility.focusedElementForTesting = FocusedElement(reference: "field one" as CFString)
+        try await speakUntilTyped(env)
+        env.accessibility.focusedElementForTesting = FocusedElement(reference: "field two" as CFString)
+        env.loader.texts[env.transcription.currentModelName] = "hello there general kenobi"
+        await env.session.handleDeactivate()
+        let typed = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typed == "hello there")
+        #expect(!env.session.hasLiveTypingForTesting)
+    }
+
+    @MainActor
+    @Test("a dictation started away from a text field types at release, where the cursor is then")
+    func nonEditableAtPressTypesAtRelease() async throws {
+        // As I speak must never lose a dictation started on a button or a list.
+        let env = makeSession()
+        env.store.setValue(TypingMode.asYouSpeak, for: Settings.typingMode)
+        try await loadModel(env, transcribing: "hello there")
+        env.accessibility.focusedTargetForTesting = .nonEditable
+        env.session.handleActivate()
+        env.accessibility.focusedTargetForTesting = .editable
+        try await Task.sleep(nanoseconds: 20_000_000)
+        for _ in 0..<30 { env.microphone.publishForTest(makeNonSilentBuffer()) }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let typedWhileRecording = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typedWhileRecording.isEmpty)
+        await env.session.handleDeactivate()
+        let typed = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typed == "hello there")
+    }
+
+    @MainActor
+    @Test("cancel keeps the words already typed and types nothing more")
+    func cancelKeepsTypedWords() async throws {
+        let env = makeSession()
+        try await speakUntilTyped(env)
+        env.loader.texts[env.transcription.currentModelName] = "hello there general kenobi"
+        env.session.handleCancel()
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let typed = env.accessibility.postedKeyDownTextForTesting.joined()
+        #expect(typed == "hello there")
+        #expect(!env.session.hasLiveTypingForTesting)
+    }
+
     @MainActor
     private func makeSession() -> TestEnv {
         let accessibility = AccessibilityCapability()

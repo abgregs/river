@@ -412,6 +412,65 @@ struct DictationStreamTests {
         #expect(!shown.contains("Hello the"))
     }
 
+    // MARK: As I speak (planning 0042)
+
+    @MainActor
+    @Test("as I speak types the words two guesses agree on while the user speaks, with the live text hidden")
+    func typesAgreedWordsWhileSpeaking() async {
+        // The words reach the cursor before any pause, and the panel stays as the user left it.
+        let decoder = FakeDecoder([.success("I think the"), .success("I think the best")])
+        let stream = DictationStream(decode: decoder.decode)
+        stream.showsPreview = false
+        var typed: [String] = []
+        stream.onConfirmedText = { typed.append($0) }
+        stream.append(speech(1.5))
+        await stream.settle()
+        #expect(typed.isEmpty)
+        stream.append(speech(0.5))
+        await stream.settle()
+        #expect(typed == ["I think the"])
+        #expect(stream.shownText.isEmpty)
+        #expect(stream.cutCount == 0)
+    }
+
+    @MainActor
+    @Test("everything typed as I speak reads as the transcript once the dictation ends")
+    func typedEqualsOutcome() async {
+        // Guesses, a committed segment and the tail each add only what follows the typed words.
+        let decoder = FakeDecoder([
+            .success("I think the"),                                            // guess
+            .success("I think the best"),                                       // guess: "I think the" agreed
+            .success("I think the best option is."),                            // segment 1
+            .success("the best option is to move the launch to Friday."),       // tail, overlapped
+        ])
+        let stream = DictationStream(decode: decoder.decode)
+        var typed = ""
+        stream.onConfirmedText = { typed += $0 }
+        stream.append(speech(1.5))
+        await stream.settle()
+        stream.append(speech(0.5))
+        await stream.settle()
+        stream.append(silence(1.2) + speech(2))
+        let outcome = await stream.finish()
+        #expect(outcome.text == "I think the best option is to move the launch to Friday.")
+        #expect(typed == outcome.text)
+    }
+
+    @MainActor
+    @Test("cancel types nothing more")
+    func cancelStopsTyping() async {
+        let decoder = FakeDecoder([.success("Hello there."), .success("More.")])
+        let stream = DictationStream(decode: decoder.decode, provisionalIntervalSeconds: nil)
+        var typed: [String] = []
+        stream.onConfirmedText = { typed.append($0) }
+        stream.append(speech(2) + silence(1.2))
+        await stream.settle()
+        #expect(typed == ["Hello there"])
+        stream.cancel()
+        _ = await stream.finish()
+        #expect(typed == ["Hello there"])
+    }
+
     @MainActor
     @Test("cancel discards the transcript")
     func cancelDiscards() async {
